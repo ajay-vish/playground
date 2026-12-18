@@ -21,6 +21,11 @@
         <button id="prev-group-btn" title="Previous Group" class="px-2.5 py-1 rounded-lg text-sm font-black bg-white hover:bg-amber-100 text-amber-800 border border-amber-200 transition active:scale-95">&lt;</button>
         <button id="mode-abc-btn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-amber-950 shadow-sm transition">ABC</button>
         <button id="mode-123-btn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white hover:bg-amber-100 text-slate-700 transition">123</button>
+        <select id="batch-size-select" title="Items Per Screen" class="px-1.5 py-1 rounded-lg text-xs font-extrabold bg-white border border-amber-200 text-amber-900 focus:outline-none">
+          <option value="1">1/pg</option>
+          <option value="3" selected>3/pg</option>
+          <option value="5">5/pg</option>
+        </select>
         <button id="next-group-btn" title="Next Group" class="px-2.5 py-1 rounded-lg text-sm font-black bg-white hover:bg-amber-100 text-amber-800 border border-amber-200 transition active:scale-95">&gt;</button>
       </div>
 
@@ -211,6 +216,15 @@
           <input id="shuffle-colors-checkbox" type="checkbox" class="accent-amber-500 w-4 h-4" />
           Shuffle Paint Colors
         </label>
+
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs font-extrabold text-slate-700">123 Range:</span>
+          <input id="num-start-input" type="number" min="0" max="999" value="1" class="w-14 px-2 py-1 rounded-lg text-xs font-bold border border-slate-200 text-center" />
+          <span class="text-xs font-bold text-slate-400">to</span>
+          <input id="num-end-input" type="number" min="0" max="999" value="10" class="w-16 px-2 py-1 rounded-lg text-xs font-bold border border-slate-200 text-center" />
+          <span class="text-[11px] font-bold text-slate-500 ml-1">Single &gt;</span>
+          <input id="single-after-input" type="number" min="0" max="999" value="10" class="w-14 px-2 py-1 rounded-lg text-xs font-bold border border-slate-200 text-center" />
+        </div>
       </div>
 
       <!-- Filter -->

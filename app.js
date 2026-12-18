@@ -17,15 +17,59 @@ const DEFAULT_CHAR_PHRASES = {
   U: 'U for Umbrella', V: 'V for Van', W: 'W for Watch', X: 'X for Xylophone', Y: 'Y for Yak', Z: 'Z for Zebra',
   '1': 'O, N, E, One', '2': 'T, W, O, Two', '3': 'T, H, R, E, E, Three', '4': 'F, O, U, R, Four',
   '5': 'F, I, V, E, Five', '6': 'S, I, X, Six', '7': 'S, E, V, E, N, Seven', '8': 'E, I, G, H, T, Eight',
-  '9': 'N, I, N, E, Nine', '0': 'Z, E, R, O, Zero'
+  '9': 'N, I, N, E, Nine', '10': 'T, E, N, Ten', '0': 'Z, E, R, O, Zero'
 };
 
 const DEFAULT_CHAR_EMOJIS = {
   A: '🍎', B: '⚽', C: '🐱', D: '🐶', E: '🐘', F: '🐟', G: '🍇', H: '🎩', I: '🍦', J: '🧃',
   K: '🪁', L: '🦁', M: '🥭', N: '🪺', O: '🍊', P: '🦜', Q: '👑', R: '🐰', S: '☀️', T: '🐯',
   U: '☂️', V: '🚐', W: '⌚', X: '🎹', Y: '🐂', Z: '🦓',
-  '1': '1️⃣', '2': '2️⃣', '3': '3️⃣', '4': '4️⃣', '5': '5️⃣', '6': '6️⃣', '7': '7️⃣', '8': '8️⃣', '9': '9️⃣', '0': '0️⃣'
+  '1': '1️⃣', '2': '2️⃣', '3': '3️⃣', '4': '4️⃣', '5': '5️⃣', '6': '6️⃣', '7': '7️⃣', '8': '8️⃣', '9': '9️⃣', '10': '🔟', '0': '0️⃣'
 };
+
+const NUMBER_REWARD_EMOJIS = ['⭐', '🌟', '🎈', '🎉', '🏆', '✨'];
+
+function numberToWords(n) {
+  const num = Math.floor(Number(n));
+  if (Number.isNaN(num) || num < 0) return String(n);
+  const ones = [
+    'Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
+    'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'
+  ];
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  if (num < 20) return ones[num];
+  if (num < 100) {
+    const t = tens[Math.floor(num / 10)];
+    const r = num % 10;
+    return r ? `${t} ${ones[r]}` : t;
+  }
+  if (num < 1000) {
+    const h = `${ones[Math.floor(num / 100)]} Hundred`;
+    const r = num % 100;
+    return r ? `${h} ${numberToWords(r)}` : h;
+  }
+  return String(num);
+}
+
+function getItemPhrase(token) {
+  const key = String(token || '').toUpperCase();
+  if (CHAR_PHRASES[key]) return CHAR_PHRASES[key];
+  if (/^\d+$/.test(key)) {
+    const word = numberToWords(Number(key));
+    const letters = word.replace(/\s+/g, '').toUpperCase().split('').join(', ');
+    return `${letters}, ${word}`;
+  }
+  return key;
+}
+
+function getItemEmoji(token) {
+  const key = String(token || '').toUpperCase();
+  if (CHAR_EMOJIS[key]) return CHAR_EMOJIS[key];
+  if (/^\d+$/.test(key)) {
+    return NUMBER_REWARD_EMOJIS[Number(key) % NUMBER_REWARD_EMOJIS.length];
+  }
+  return '⭐';
+}
 
 const WORD_PRESETS = [
   { phrases: { ...DEFAULT_CHAR_PHRASES }, emojis: { ...DEFAULT_CHAR_EMOJIS } },
@@ -75,6 +119,7 @@ const prevGroupBtn = document.getElementById('prev-group-btn');
 const nextGroupBtn = document.getElementById('next-group-btn');
 const modeAbcBtn = document.getElementById('mode-abc-btn');
 const mode123Btn = document.getElementById('mode-123-btn');
+const batchSizeSelect = document.getElementById('batch-size-select');
 const customTopInput = document.getElementById('custom-top-input');
 const customBottomInput = document.getElementById('custom-bottom-input');
 const applyCustomBtn = document.getElementById('apply-custom-btn');
@@ -119,6 +164,9 @@ const bgThemeSelect = document.getElementById('bg-theme-select');
 const randomizeBtn = document.getElementById('randomize-btn');
 const bgPatternSelect = document.getElementById('bg-pattern-select');
 const shuffleColorsCheckbox = document.getElementById('shuffle-colors-checkbox');
+const numStartInput = document.getElementById('num-start-input');
+const numEndInput = document.getElementById('num-end-input');
+const singleAfterInput = document.getElementById('single-after-input');
 
 const BG_THEMES = {
   sunny: {
@@ -244,6 +292,10 @@ try {
 const state = {
   mode: 'ABC',
   groupIndex: 0,
+  batchSize: 3,
+  numStart: 1,
+  numEnd: 10,
+  singleAfter: 10,
   customTop: '',
   customBottom: '',
   font: 'Nunito',
@@ -337,8 +389,15 @@ if ('speechSynthesis' in window) {
 }
 
 function formatPhraseWithSpelling(ch, basePhrase) {
+  const key = String(ch || '').toUpperCase();
+  if (/^\d+$/.test(key)) {
+    if (!state.spellEnabled) {
+      const parts = basePhrase.split(',').map((s) => s.trim()).filter(Boolean);
+      return parts.length ? parts[parts.length - 1] : basePhrase;
+    }
+    return basePhrase;
+  }
   if (!state.spellEnabled) return basePhrase;
-  if (DIGITS.includes(ch)) return basePhrase;
   const match = basePhrase.match(/for\s+([A-Za-z\s]+)$/i);
   if (!match) return basePhrase;
   const word = match[1].trim();
@@ -348,19 +407,24 @@ function formatPhraseWithSpelling(ch, basePhrase) {
 
 function parseSpellingInfo(ch, basePhrase) {
   const chUpper = String(ch || '').toUpperCase();
-  if (DIGITS.includes(chUpper)) {
+  if (/^\d+$/.test(chUpper)) {
     const parts = basePhrase.split(',').map((s) => s.trim()).filter(Boolean);
     const wordRaw = parts.length > 1 ? parts[parts.length - 1] : basePhrase;
     const word = wordRaw.toUpperCase();
     const displayChars = word.split('');
     const letters = displayChars.filter((c) => c !== ' ');
+    const fullText = state.spellEnabled ? basePhrase : wordRaw;
     const tokenOffsets = [];
-    for (let i = 0; i < letters.length; i++) {
-      tokenOffsets.push({ start: i * 3, end: i * 3 + 1, letterIdx: i, isFinalWord: false });
+    if (state.spellEnabled) {
+      for (let i = 0; i < letters.length; i++) {
+        tokenOffsets.push({ start: i * 3, end: i * 3 + 1, letterIdx: i, isFinalWord: false });
+      }
+      const finalStart = letters.length * 3;
+      tokenOffsets.push({ start: finalStart, end: fullText.length, letterIdx: -1, isFinalWord: true });
+    } else {
+      tokenOffsets.push({ start: 0, end: fullText.length, letterIdx: -1, isFinalWord: true });
     }
-    const finalStart = letters.length * 3;
-    tokenOffsets.push({ start: finalStart, end: basePhrase.length, letterIdx: -1, isFinalWord: true });
-    return { word, displayChars, letters, fullText: basePhrase, tokenOffsets };
+    return { word, displayChars, letters, fullText, tokenOffsets };
   }
 
   const match = basePhrase.match(/for\s+([A-Za-z\s]+)$/i);
@@ -481,16 +545,52 @@ function speak(text) {
   speakAsync(text);
 }
 
+function getSequenceGroups() {
+  const batch = Math.max(1, Number(state.batchSize) || 3);
+  if (state.mode === 'ABC') {
+    const chars = ALPHABET.split('');
+    const groups = [];
+    for (let i = 0; i < chars.length; i += batch) {
+      groups.push(chars.slice(i, i + batch));
+    }
+    return groups;
+  }
+
+  const start = Math.max(0, Math.min(999, Number(state.numStart) || 1));
+  const end = Math.max(start, Math.min(999, Number(state.numEnd) || 10));
+  const singleAfter = Math.max(0, Number(state.singleAfter ?? 10));
+  const groups = [];
+  let bucket = [];
+  for (let n = start; n <= end; n++) {
+    const tok = String(n);
+    if (n > singleAfter) {
+      if (bucket.length) {
+        groups.push(bucket);
+        bucket = [];
+      }
+      groups.push([tok]);
+    } else {
+      bucket.push(tok);
+      if (bucket.length >= batch) {
+        groups.push(bucket);
+        bucket = [];
+      }
+    }
+  }
+  if (bucket.length) groups.push(bucket);
+  return groups.length ? groups : [['1']];
+}
+
 function getCurrentLines() {
   if (state.customTop || state.customBottom) {
-    return [state.customTop, state.customBottom].filter(Boolean);
+    return [state.customTop, state.customBottom]
+      .filter(Boolean)
+      .map((line) => line.split(''));
   }
-  if (state.mode === 'ABC') {
-    const start = state.groupIndex * 3;
-    return [ALPHABET.slice(start, start + 3)];
-  }
-  const start = state.groupIndex * 3;
-  return [DIGITS.slice(start, start + 3)];
+  const groups = getSequenceGroups();
+  const safeIdx = ((state.groupIndex % groups.length) + groups.length) % groups.length;
+  state.groupIndex = safeIdx;
+  return [groups[safeIdx]];
 }
 
 function getEffectiveBrushSize() {
@@ -559,23 +659,27 @@ function resizeCanvases(preservePaint = true) {
 }
 
 function computeLineLayout(lines, w, h, weight) {
-  const maxLen = Math.max(...lines.map((l) => l.length));
+  const maxItems = Math.max(...lines.map((l) => l.length));
   const verticalBudget = h * (lines.length > 1 ? 0.72 : 0.64);
-  const horizontalBudget = w * 0.84;
-  let fontSize = Math.floor(Math.min(verticalBudget / (lines.length * 1.18), horizontalBudget / Math.max(1.2, maxLen * 0.92)));
+  const horizontalBudget = w * 0.86;
+  const maxTokenChars = Math.max(...lines.flat().map((tok) => String(tok).length), 1);
+  const estCols = Math.max(1.15, maxItems * Math.max(0.9, maxTokenChars * 0.62));
+  let fontSize = Math.floor(Math.min(verticalBudget / (lines.length * 1.18), horizontalBudget / estCols));
   fontSize = Math.max(36, fontSize);
 
   const measureWithSize = (sz) => {
     outlineCtx.font = `${weight} ${sz}px "${state.font}", sans-serif`;
     let widest = sz * 0.65;
     for (const line of lines) {
-      for (let i = 0; i < line.length; i++) {
-        const m = outlineCtx.measureText(line[i]);
+      for (const tok of line) {
+        const m = outlineCtx.measureText(tok);
         if (m.width > widest) widest = m.width;
       }
     }
-    const charGap = Math.max(widest * 1.14, Math.min(w * 0.29, sz * 0.95));
-    const neededW = (maxLen - 1) * charGap + widest;
+    const minSlotGap = widest * 1.14;
+    const maxNiceGap = maxItems === 1 ? w * 0.8 : Math.min(w * 0.3, Math.max(minSlotGap, sz * 0.96));
+    const charGap = Math.max(minSlotGap, maxNiceGap);
+    const neededW = (maxItems - 1) * charGap + widest;
     const neededH = lines.length * sz * 1.2;
     return { widest, charGap, neededW, neededH };
   };
@@ -769,7 +873,7 @@ function repositionEmojiRewards() {
 }
 
 function spawnEmojiReward(reg) {
-  const emoji = CHAR_EMOJIS[reg.ch.toUpperCase()];
+  const emoji = getItemEmoji(reg.ch);
   if (!emoji) return;
   const w = canvasStack.clientWidth;
   const h = canvasStack.clientHeight;
@@ -1011,7 +1115,7 @@ function applySpellingHighlight(item, info, charIndex) {
 
 function speakCharacterDictation(reg, accentHex) {
   const chUpper = reg.ch.toUpperCase();
-  const basePhrase = CHAR_PHRASES[chUpper] || reg.ch;
+  const basePhrase = getItemPhrase(chUpper);
   const info = parseSpellingInfo(chUpper, basePhrase);
   const badgeItem = createOrUpdateSpellingBadge(reg, info, accentHex);
 
@@ -1085,11 +1189,20 @@ function stepGroup(delta) {
   state.customBottom = '';
   customTopInput.value = '';
   customBottomInput.value = '';
-  const total = state.mode === 'ABC' ? ALPHABET.length : DIGITS.length;
-  const maxGroups = Math.ceil(total / 3);
+  const groups = getSequenceGroups();
+  const maxGroups = groups.length;
   state.groupIndex = (state.groupIndex + delta + maxGroups) % maxGroups;
   resetCanvasState();
   renderLetterLayers();
+}
+
+if (batchSizeSelect) {
+  batchSizeSelect.addEventListener('change', (e) => {
+    state.batchSize = Math.max(1, Number(e.target.value) || 3);
+    state.groupIndex = 0;
+    resetCanvasState();
+    renderLetterLayers();
+  });
 }
 
 prevGroupBtn.addEventListener('click', () => stepGroup(-1));
@@ -1399,9 +1512,12 @@ function animateBorderTrace() {
 async function runAutoStep(regionIdx) {
   if (!isAutoPlaying || state.uploadedImage) { stopAutoPlay(); return; }
   if (regionIdx >= state.charRegions.length) {
-    const lastChar = state.charRegions[state.charRegions.length - 1]?.ch?.toUpperCase();
-    if ((state.mode === 'ABC' && lastChar === 'Z') || (state.mode === '123' && lastChar === '0')) {
-      showToast(state.mode === 'ABC' ? 'Finished A to Z! 🎉' : 'Finished 1 to 0! 🎉');
+    const groups = getSequenceGroups();
+    if (state.groupIndex >= groups.length - 1) {
+      const doneMsg = state.mode === 'ABC'
+        ? 'Finished A to Z! 🎉'
+        : `Finished ${state.numStart} to ${state.numEnd}! 🎉`;
+      showToast(doneMsg);
       stopAutoPlay();
       return;
     }
@@ -1573,6 +1689,9 @@ settingsBtn.addEventListener('click', () => {
   traceFirstCheckbox.checked = traceBorderFirst;
   if (bgPatternSelect) bgPatternSelect.value = bgPattern;
   if (shuffleColorsCheckbox) shuffleColorsCheckbox.checked = shuffleColorsEnabled;
+  if (numStartInput) numStartInput.value = String(state.numStart);
+  if (numEndInput) numEndInput.value = String(state.numEnd);
+  if (singleAfterInput) singleAfterInput.value = String(state.singleAfter);
   settingsFilterInput.value = '';
   renderSettingsTable('');
   settingsModal.classList.remove('hidden');
@@ -1624,8 +1743,14 @@ saveSettingsBtn.addEventListener('click', () => {
   traceBorderFirst = traceFirstCheckbox.checked;
   if (bgPatternSelect) bgPattern = bgPatternSelect.value;
   if (shuffleColorsCheckbox) shuffleColorsEnabled = shuffleColorsCheckbox.checked;
+  if (numStartInput) state.numStart = Math.max(0, Math.min(999, Number(numStartInput.value) || 1));
+  if (numEndInput) state.numEnd = Math.max(state.numStart, Math.min(999, Number(numEndInput.value) || 10));
+  if (singleAfterInput) state.singleAfter = Math.max(0, Math.min(999, Number(singleAfterInput.value) ?? 10));
+  state.groupIndex = 0;
   applyVisualTheme(bgTheme, bgPattern);
   buildAutoColorOrder(shuffleColorsEnabled);
+  resetCanvasState();
+  renderLetterLayers();
   try {
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
       phrases: CHAR_PHRASES,
@@ -1654,8 +1779,91 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') stepGroup(-1);
 });
 
+function configureStudio(props = {}) {
+  if (!props || typeof props !== 'object') return;
+  if (props.mode === 'ABC' || props.mode === '123') {
+    state.mode = props.mode;
+    modeAbcBtn.className = props.mode === 'ABC'
+      ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-amber-950 shadow-sm transition'
+      : 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white hover:bg-amber-100 text-slate-700 transition';
+    mode123Btn.className = props.mode === '123'
+      ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-amber-950 shadow-sm transition'
+      : 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white hover:bg-amber-100 text-slate-700 transition';
+  }
+  if (props.batchSize != null) {
+    state.batchSize = Math.max(1, Number(props.batchSize) || 3);
+    if (batchSizeSelect) batchSizeSelect.value = String(state.batchSize);
+  }
+  if (props.numStart != null) state.numStart = Math.max(0, Math.min(999, Number(props.numStart)));
+  if (props.numEnd != null) state.numEnd = Math.max(state.numStart, Math.min(999, Number(props.numEnd)));
+  if (props.singleAfter != null) state.singleAfter = Math.max(0, Math.min(999, Number(props.singleAfter)));
+  if (props.font && FONT_WEIGHTS[props.font]) {
+    state.font = props.font;
+    fontSelect.value = props.font;
+  }
+  if (props.borderStyle) {
+    state.borderStyle = props.borderStyle;
+    borderSelect.value = props.borderStyle;
+  }
+  if (props.bgTheme || props.bgPattern) {
+    applyVisualTheme(props.bgTheme || bgTheme, props.bgPattern || bgPattern);
+  }
+  if (props.speed != null) {
+    autoSpeed = Math.max(1, Math.min(5, Number(props.speed) || 3));
+  }
+  if (props.preset != null && WORD_PRESETS[Number(props.preset)]) {
+    const p = WORD_PRESETS[Number(props.preset)];
+    CHAR_PHRASES = { ...p.phrases };
+    CHAR_EMOJIS = { ...p.emojis };
+  }
+  if (typeof props.shuffleColors === 'boolean') {
+    shuffleColorsEnabled = props.shuffleColors;
+    buildAutoColorOrder(shuffleColorsEnabled);
+  }
+  if (props.brushSize != null) {
+    state.brushSize = Math.max(18, Math.min(90, Number(props.brushSize) || 52));
+    brushSizeSlider.value = String(state.brushSize);
+  }
+  if (typeof props.spell === 'boolean') {
+    state.spellEnabled = props.spell;
+    spellCheckbox.checked = props.spell;
+  }
+  if (props.hideHeader && studioHeader) {
+    studioHeader.classList.add('hidden');
+  }
+  state.groupIndex = 0;
+  resetCanvasState();
+  resizeCanvases(false);
+}
+window.configureStudio = configureStudio;
+
+function applyUrlProps() {
+  try {
+    const qs = new URLSearchParams(window.location.search);
+    if (!qs.toString()) return;
+    const props = {};
+    if (qs.has('mode')) props.mode = qs.get('mode').toUpperCase();
+    if (qs.has('batch') || qs.has('batchSize') || qs.has('groupSize')) {
+      props.batchSize = Number(qs.get('batch') || qs.get('batchSize') || qs.get('groupSize'));
+    }
+    if (qs.has('from') || qs.has('numStart')) props.numStart = Number(qs.get('from') || qs.get('numStart'));
+    if (qs.has('to') || qs.has('numEnd')) props.numEnd = Number(qs.get('to') || qs.get('numEnd'));
+    if (qs.has('singleAfter')) props.singleAfter = Number(qs.get('singleAfter'));
+    if (qs.has('font')) props.font = qs.get('font');
+    if (qs.has('border')) props.borderStyle = qs.get('border');
+    if (qs.has('bg')) props.bgTheme = qs.get('bg');
+    if (qs.has('pattern')) props.bgPattern = qs.get('pattern');
+    if (qs.has('speed')) props.speed = Number(qs.get('speed'));
+    if (qs.has('preset')) props.preset = Number(qs.get('preset'));
+    if (qs.has('shuffle')) props.shuffleColors = qs.get('shuffle') === '1' || qs.get('shuffle') === 'true';
+    if (qs.has('hideHeader')) props.hideHeader = qs.get('hideHeader') === '1' || qs.get('hideHeader') === 'true';
+    configureStudio(props);
+  } catch (_) {}
+}
+
 // Init
 applyVisualTheme(bgTheme, bgPattern);
 buildAutoColorOrder(shuffleColorsEnabled);
 buildPalette();
 resizeCanvases(false);
+applyUrlProps();
