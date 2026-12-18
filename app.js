@@ -273,6 +273,7 @@ let isAutoPlaying = false;
 let autoColorIndex = 0;
 let autoColorOrder = ALL_COLORS.map((_, i) => i);
 let autoTimer = null;
+let autoRafId = null;
 let resizeTimer = null;
 let mediaRecorder = null;
 let recordedChunks = [];
@@ -697,35 +698,35 @@ function getRewardBadgeSize(reg, w, h) {
 }
 
 function computeCornerEmojiPosition(reg, smallSize, placedCoords, w, h) {
-  const pad = smallSize * 0.62;
+  const pad = smallSize * 0.58;
   const clampX = (x) => Math.max(pad, Math.min(w - pad, x));
   const clampY = (y) => Math.max(pad, Math.min(h - pad, y));
 
-  // Preferred corner offsets: top-right corner outside the letter stroke, then safe fallbacks
-  const strokeBuf = Math.max(8, reg.fontSize * 0.035);
-  const clearTopY = reg.y1 - strokeBuf - smallSize * 0.52;
+  // Anchor directly onto the top-right corner of this exact character
+  const strokeBuf = Math.max(6, reg.fontSize * 0.025);
+  const cornerX = reg.x2 - smallSize * 0.08;
+  const cornerY = reg.y1 - strokeBuf - smallSize * 0.38;
   const candidates = [
-    { x: clampX(reg.x2 + strokeBuf + smallSize * 0.15), y: clampY(clearTopY) },
-    { x: clampX(reg.x2 + strokeBuf + smallSize * 0.5), y: clampY(reg.y1 - smallSize * 0.12) },
-    { x: clampX(reg.x1 - strokeBuf - smallSize * 0.15), y: clampY(clearTopY) },
-    { x: clampX(reg.x2 + strokeBuf + smallSize * 0.15), y: clampY(reg.y2 + strokeBuf + smallSize * 0.52) },
-    { x: clampX(reg.centerX), y: clampY(clearTopY) }
+    { x: clampX(cornerX), y: clampY(cornerY) },
+    { x: clampX(reg.x2 + smallSize * 0.12), y: clampY(reg.y1 - smallSize * 0.18) },
+    { x: clampX(reg.centerX + (reg.x2 - reg.centerX) * 0.55), y: clampY(cornerY - smallSize * 0.12) },
+    { x: clampX(reg.x1 + smallSize * 0.08), y: clampY(cornerY) },
+    { x: clampX(cornerX), y: clampY(reg.y2 + strokeBuf + smallSize * 0.42) }
   ];
 
-  const minEmojiDist = smallSize * 1.15;
-  const halfBadge = smallSize * 0.5;
+  const minEmojiDist = smallSize * 1.08;
+  const halfBadge = smallSize * 0.42;
 
   const scoreCandidate = (pt, idx) => {
-    let penalty = idx * 0.01;
-    // Penalize overlapping any existing placed emoji
+    let penalty = idx * 0.5;
     for (const p of placedCoords) {
       const dist = Math.hypot(pt.x - p.x, pt.y - p.y);
       if (dist < minEmojiDist) {
-        penalty += (minEmojiDist - dist) * 10 + 500;
+        penalty += (minEmojiDist - dist) * 12 + 500;
       }
     }
-    // Penalize overlapping any character bounding box (including stroke buffer)
     for (const other of state.charRegions) {
+      if (other.key === reg.key) continue;
       const ox = Math.max(0, Math.min(pt.x + halfBadge, other.x2 + strokeBuf) - Math.max(pt.x - halfBadge, other.x1 - strokeBuf));
       const oy = Math.max(0, Math.min(pt.y + halfBadge, other.y2 + strokeBuf) - Math.max(pt.y - halfBadge, other.y1 - strokeBuf));
       if (ox > 0 && oy > 0) {
@@ -776,7 +777,7 @@ function spawnEmojiReward(reg) {
   el.className = 'emoji-reward';
   el.textContent = emoji;
 
-  const bigSize = Math.floor(Math.min(w, h) * 0.6);
+  const bigSize = Math.floor(Math.min(w, h) * 0.42);
   const smallSize = getRewardBadgeSize(reg, w, h);
   el.style.fontSize = `${bigSize}px`;
   el.style.left = `${w / 2}px`;
@@ -839,10 +840,25 @@ function checkCompletionRewards(reg) {
 }
 
 function drawSegment(p1, p2) {
+  const brushW = getEffectiveBrushSize();
   paintCtx.save();
+  if (state.lockInside && !state.isEraser && paintCanvas.width > 0 && paintCanvas.height > 0) {
+    const pad = Math.ceil(brushW * 0.7 + 4);
+    const cx = Math.max(0, Math.floor(Math.min(p1.x, p2.x) - pad));
+    const cy = Math.max(0, Math.floor(Math.min(p1.y, p2.y) - pad));
+    const cx2 = Math.min(paintCanvas.width, Math.ceil(Math.max(p1.x, p2.x) + pad));
+    const cy2 = Math.min(paintCanvas.height, Math.ceil(Math.max(p1.y, p2.y) + pad));
+    const cw = cx2 - cx;
+    const ch = cy2 - cy;
+    if (cw > 0 && ch > 0) {
+      paintCtx.beginPath();
+      paintCtx.rect(cx, cy, cw, ch);
+      paintCtx.clip();
+    }
+  }
   paintCtx.lineCap = 'round';
   paintCtx.lineJoin = 'round';
-  paintCtx.lineWidth = getEffectiveBrushSize();
+  paintCtx.lineWidth = brushW;
   if (state.isEraser) {
     paintCtx.globalCompositeOperation = 'destination-out';
     paintCtx.strokeStyle = 'rgba(0,0,0,1)';
@@ -854,9 +870,18 @@ function drawSegment(p1, p2) {
   paintCtx.moveTo(p1.x, p1.y);
   paintCtx.lineTo(p2.x, p2.y);
   paintCtx.stroke();
-  if (state.lockInside && !state.isEraser) {
-    paintCtx.globalCompositeOperation = 'destination-in';
-    paintCtx.drawImage(maskCanvas, 0, 0);
+  if (state.lockInside && !state.isEraser && paintCanvas.width > 0 && paintCanvas.height > 0) {
+    const pad = Math.ceil(brushW * 0.7 + 4);
+    const cx = Math.max(0, Math.floor(Math.min(p1.x, p2.x) - pad));
+    const cy = Math.max(0, Math.floor(Math.min(p1.y, p2.y) - pad));
+    const cx2 = Math.min(paintCanvas.width, Math.ceil(Math.max(p1.x, p2.x) + pad));
+    const cy2 = Math.min(paintCanvas.height, Math.ceil(Math.max(p1.y, p2.y) + pad));
+    const cw = cx2 - cx;
+    const ch = cy2 - cy;
+    if (cw > 0 && ch > 0) {
+      paintCtx.globalCompositeOperation = 'destination-in';
+      paintCtx.drawImage(maskCanvas, cx, cy, cw, ch, cx, cy, cw, ch);
+    }
   }
   paintCtx.restore();
 }
@@ -1266,6 +1291,10 @@ function selectColorByGlobalIndex(idx) {
 function stopAutoPlay() {
   isAutoPlaying = false;
   clearTimeout(autoTimer);
+  if (autoRafId !== null) {
+    cancelAnimationFrame(autoRafId);
+    autoRafId = null;
+  }
   clearSpeechHighlightTimers();
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   autoPlayBtn.textContent = '▶ Auto';
@@ -1396,64 +1425,103 @@ async function runAutoStep(regionIdx) {
   const speechPromise = speakCharacterDictation(reg, state.activeColor);
   announcedKeys.add(reg.key);
 
-  // Build tight mask-aware sweep path so nothing skips (even top curves of P, Q, O)
+  // Build contiguous horizontal sweep segments subdivided into smooth small steps
   const sx = Math.max(0, Math.floor(reg.x1));
   const sy = Math.max(0, Math.floor(reg.y1));
   const sw = Math.min(maskCanvas.width - sx, Math.ceil(reg.x2 - reg.x1));
   const sh = Math.min(maskCanvas.height - sy, Math.ceil(reg.y2 - reg.y1));
   const mData = maskCtx.getImageData(sx, sy, sw, sh).data;
-  const rowStep = Math.max(8, Math.floor(getEffectiveBrushSize() * 0.42));
-  const points = [];
+  const brushW = getEffectiveBrushSize();
+  const rowStep = Math.max(8, Math.floor(brushW * 0.36));
+  const maxSubStepPx = Math.max(12, Math.floor(brushW * 0.32));
+  const segments = [];
   let reverse = false;
+
   for (let ry = 0; ry < sh; ry += rowStep) {
-    let minX = -1;
-    let maxX = -1;
-    for (let rx = 0; rx < sw; rx += 4) {
-      if (mData[(ry * sw + rx) * 4 + 3] > 120) {
-        if (minX === -1) minX = rx;
-        maxX = rx;
+    const rowSpans = [];
+    let spanStart = -1;
+    for (let rx = 0; rx < sw; rx += 3) {
+      const inside = mData[(ry * sw + rx) * 4 + 3] > 120;
+      if (inside && spanStart === -1) {
+        spanStart = rx;
+      } else if (!inside && spanStart !== -1) {
+        rowSpans.push([spanStart, rx - 3]);
+        spanStart = -1;
       }
     }
-    if (minX !== -1) {
-      const pLeft = { x: sx + minX, y: sy + ry };
-      const pRight = { x: sx + maxX, y: sy + ry };
-      points.push(reverse ? pRight : pLeft, reverse ? pLeft : pRight);
-      reverse = !reverse;
+    if (spanStart !== -1) rowSpans.push([spanStart, sw - 1]);
+    if (!rowSpans.length) continue;
+
+    const orderedSpans = reverse ? rowSpans.slice().reverse() : rowSpans;
+    for (const [sp0, sp1] of orderedSpans) {
+      const startX = sx + (reverse ? sp1 : sp0);
+      const endX = sx + (reverse ? sp0 : sp1);
+      const yPos = sy + ry;
+      const dist = Math.abs(endX - startX);
+      const subSteps = Math.max(1, Math.ceil(dist / maxSubStepPx));
+      let prevPt = { x: startX, y: yPos };
+      for (let k = 1; k <= subSteps; k++) {
+        const nextPt = {
+          x: startX + ((endX - startX) * k) / subSteps,
+          y: yPos
+        };
+        segments.push({ p1: prevPt, p2: nextPt });
+        prevPt = nextPt;
+      }
     }
+    reverse = !reverse;
   }
 
   canvasCard.classList.add('brush-cursor-active');
   brushCursor.style.display = 'block';
   const rect = paintCanvas.getBoundingClientRect();
 
-  let ptIdx = 0;
-  const stepMs = Math.max(12, Math.round(90 / autoSpeed));
+  let segIdx = 0;
+  const totalSegs = segments.length;
+  const targetBrushMs = Math.max(900, Math.round(4200 / autoSpeed));
+  const brushStartTime = performance.now();
 
-  const animateBrush = () => {
+  const finishBrush = () => {
+    autoRafId = null;
     if (!isAutoPlaying) return;
-    if (ptIdx >= points.length - 1) {
-      if (!completedKeys.has(reg.key)) {
-        completedKeys.add(reg.key);
-        spawnEmojiReward(reg);
-      }
-      Promise.resolve(speechPromise).then(() => {
-        if (!isAutoPlaying) return;
-        autoColorIndex = (autoColorIndex + 1) % ALL_COLORS.length;
-        autoTimer = setTimeout(() => runAutoStep(regionIdx + 1), 650);
-      });
+    if (!completedKeys.has(reg.key)) {
+      completedKeys.add(reg.key);
+      spawnEmojiReward(reg);
+    }
+    Promise.resolve(speechPromise).then(() => {
+      if (!isAutoPlaying) return;
+      autoColorIndex = (autoColorIndex + 1) % ALL_COLORS.length;
+      autoTimer = setTimeout(() => runAutoStep(regionIdx + 1), 650);
+    });
+  };
+
+  if (!totalSegs) {
+    finishBrush();
+    return;
+  }
+
+  const animateBrush = (now) => {
+    if (!isAutoPlaying) { autoRafId = null; return; }
+    const progress = Math.min(1, (now - brushStartTime) / targetBrushMs);
+    const targetIdx = Math.min(totalSegs, Math.max(segIdx + 1, Math.floor(progress * totalSegs)));
+
+    while (segIdx < targetIdx) {
+      const seg = segments[segIdx];
+      drawSegment(seg.p1, seg.p2);
+      const cx = rect.left + (seg.p2.x / paintCanvas.width) * rect.width;
+      const cy = rect.top + (seg.p2.y / paintCanvas.height) * rect.height;
+      brushCursor.style.left = `${cx}px`;
+      brushCursor.style.top = `${cy}px`;
+      segIdx++;
+    }
+
+    if (segIdx >= totalSegs) {
+      finishBrush();
       return;
     }
-    const p1 = points[ptIdx];
-    const p2 = points[ptIdx + 1];
-    drawSegment(p1, p2);
-    const cx = rect.left + (p2.x / paintCanvas.width) * rect.width;
-    const cy = rect.top + (p2.y / paintCanvas.height) * rect.height;
-    brushCursor.style.left = `${cx}px`;
-    brushCursor.style.top = `${cy}px`;
-    ptIdx++;
-    autoTimer = setTimeout(animateBrush, stepMs);
+    autoRafId = requestAnimationFrame(animateBrush);
   };
-  animateBrush();
+  autoRafId = requestAnimationFrame(animateBrush);
 }
 
   autoPlayBtn.addEventListener('click', () => {
