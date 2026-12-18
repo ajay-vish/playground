@@ -189,8 +189,10 @@ class EdgeTtsSynthesizer:
     def synthesize(self, text: str, wav_path: Path) -> tuple[float, int, int, int, list[dict]]:
         mp3_path = wav_path.with_suffix(".mp3")
         last_err = None
-        for _attempt in range(2):
+        for attempt in range(3):
             try:
+                if attempt > 0:
+                    time.sleep(0.4 * attempt + random.uniform(0.1, 0.5))
                 with ThreadPoolExecutor(max_workers=1) as pool:
                     events = pool.submit(lambda: asyncio.run(self._synthesize_edge(text, mp3_path))).result(timeout=30)
                 if not mp3_path.exists() or mp3_path.stat().st_size < 200:
@@ -814,7 +816,7 @@ def record_coloring_video(
                     with speech_cache_lock:
                         speech_cache[p_txt] = res
 
-                with ThreadPoolExecutor(max_workers=6) as pre_pool:
+                with ThreadPoolExecutor(max_workers=3) as pre_pool:
                     list(pre_pool.map(_prewarm_one, enumerate(planned_phrases)))
 
             capturing["active"] = True

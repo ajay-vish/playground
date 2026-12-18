@@ -132,6 +132,7 @@ def main() -> int:
     parser.add_argument("--workers", type=int, default=5, help="Parallel worker processes (default: 5)")
     parser.add_argument("--speed", type=int, default=1, choices=[1, 2, 3, 4, 5])
     parser.add_argument("--mode", choices=["ABC", "123", "both"], default="ABC")
+    parser.add_argument("--count", type=int, default=25, help="Number of videos to generate (1-25, default 25)")
     parser.add_argument("--batch-size", type=int, default=3, help="Items per screen (e.g. 1, 3, 5)")
     parser.add_argument("--num-start", type=int, default=1)
     parser.add_argument("--num-end", type=int, default=10)
@@ -154,51 +155,57 @@ def main() -> int:
     rng.shuffle(voices_pool)
     rng.shuffle(borders_pool)
 
+    all_pairs = []
+    for i in range(len(FONTS) * len(PRESETS)):
+        f_idx = i % len(FONTS)
+        p_idx = (i + i // len(FONTS)) % len(PRESETS)
+        all_pairs.append((FONTS[f_idx], PRESETS[p_idx]))
+
+    target_count = max(1, min(len(all_pairs), int(args.count)))
+    selected_pairs = all_pairs[:target_count]
+
     jobs = []
-    idx = 0
-    for font_name, font_slug in FONTS:
-        for preset_idx, preset_slug in PRESETS:
-            out_path = out_dir / f"{font_slug}__{preset_slug}__{args.speed}x_{args.mode.lower()}_16x9.mp4"
-            if args.no_randomize:
-                cfg = {
-                    "bg_theme": "sunny",
-                    "bg_pattern": "none",
-                    "border": "solid",
-                    "voice": "en-US-AnaNeural",
-                    "edge_rate_pct": -14,
-                    "brush_size": 52,
-                    "shuffle_colors": False,
-                }
-            else:
-                cfg = {
-                    "bg_theme": themes_pool[(idx + idx // len(themes_pool)) % len(themes_pool)],
-                    "bg_pattern": patterns_pool[(idx * 3 + 1) % len(patterns_pool)],
-                    "border": borders_pool[idx % len(borders_pool)],
-                    "voice": voices_pool[idx % len(voices_pool)],
-                    "edge_rate_pct": rng.randint(-18, -10),
-                    "brush_size": rng.randint(46, 60),
-                    "shuffle_colors": True,
-                }
-            jobs.append(
-                {
-                    "idx": idx + 1,
-                    "font": font_name,
-                    "font_slug": font_slug,
-                    "preset": preset_idx,
-                    "preset_slug": preset_slug,
-                    "speed": args.speed,
-                    "mode": args.mode,
-                    "batch_size": args.batch_size,
-                    "num_start": args.num_start,
-                    "num_end": args.num_end,
-                    "single_after": args.single_after,
-                    "seed": args.seed + idx,
-                    "output": str(out_path),
-                    "force": args.force,
-                    **cfg,
-                }
-            )
-            idx += 1
+    for idx, ((font_name, font_slug), (preset_idx, preset_slug)) in enumerate(selected_pairs):
+        out_path = out_dir / f"{idx + 1:02d}_{font_slug}__{preset_slug}__{args.speed}x_{args.mode.lower()}_16x9.mp4"
+        if args.no_randomize:
+            cfg = {
+                "bg_theme": "sunny",
+                "bg_pattern": "none",
+                "border": "solid",
+                "voice": "en-US-AnaNeural",
+                "edge_rate_pct": -14,
+                "brush_size": 52,
+                "shuffle_colors": False,
+            }
+        else:
+            cfg = {
+                "bg_theme": themes_pool[(idx + idx // len(themes_pool)) % len(themes_pool)],
+                "bg_pattern": patterns_pool[(idx * 3 + 1) % len(patterns_pool)],
+                "border": borders_pool[idx % len(borders_pool)],
+                "voice": voices_pool[idx % len(voices_pool)],
+                "edge_rate_pct": rng.randint(-18, -10),
+                "brush_size": rng.randint(46, 60),
+                "shuffle_colors": True,
+            }
+        jobs.append(
+            {
+                "idx": idx + 1,
+                "font": font_name,
+                "font_slug": font_slug,
+                "preset": preset_idx,
+                "preset_slug": preset_slug,
+                "speed": args.speed,
+                "mode": args.mode,
+                "batch_size": args.batch_size,
+                "num_start": args.num_start,
+                "num_end": args.num_end,
+                "single_after": args.single_after,
+                "seed": args.seed + idx,
+                "output": str(out_path),
+                "force": args.force,
+                **cfg,
+            }
+        )
 
     total = len(jobs)
     print(
