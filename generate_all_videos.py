@@ -81,7 +81,7 @@ def run_one_job(job: dict) -> dict:
             record_coloring_video(
                 html_path=DEFAULT_HTML,
                 output_path=out_path,
-                mode="ABC",
+                mode=job["mode"],
                 speed=job["speed"],
                 preset=job["preset"],
                 font=job["font"],
@@ -94,6 +94,10 @@ def run_one_job(job: dict) -> dict:
                 voice=job["voice"],
                 edge_rate_pct=job["edge_rate_pct"],
                 seed=job["seed"],
+                batch_size=job["batch_size"],
+                num_start=job["num_start"],
+                num_end=job["num_end"],
+                single_after=job["single_after"],
                 width=1920,
                 height=1080,
                 fps=30,
@@ -127,6 +131,11 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_BATCH_DIR)
     parser.add_argument("--workers", type=int, default=5, help="Parallel worker processes (default: 5)")
     parser.add_argument("--speed", type=int, default=1, choices=[1, 2, 3, 4, 5])
+    parser.add_argument("--mode", choices=["ABC", "123", "both"], default="ABC")
+    parser.add_argument("--batch-size", type=int, default=3, help="Items per screen (e.g. 1, 3, 5)")
+    parser.add_argument("--num-start", type=int, default=1)
+    parser.add_argument("--num-end", type=int, default=10)
+    parser.add_argument("--single-after", type=int, default=10)
     parser.add_argument("--seed", type=int, default=20261218, help="Base seed for reproducible randomization")
     parser.add_argument("--no-randomize", action="store_true", help="Disable BG/voice/border/color randomization")
     parser.add_argument("--force", action="store_true", help="Re-render even if valid MP4 already exists")
@@ -149,7 +158,7 @@ def main() -> int:
     idx = 0
     for font_name, font_slug in FONTS:
         for preset_idx, preset_slug in PRESETS:
-            out_path = out_dir / f"{font_slug}__{preset_slug}__{args.speed}x_abc_16x9.mp4"
+            out_path = out_dir / f"{font_slug}__{preset_slug}__{args.speed}x_{args.mode.lower()}_16x9.mp4"
             if args.no_randomize:
                 cfg = {
                     "bg_theme": "sunny",
@@ -178,6 +187,11 @@ def main() -> int:
                     "preset": preset_idx,
                     "preset_slug": preset_slug,
                     "speed": args.speed,
+                    "mode": args.mode,
+                    "batch_size": args.batch_size,
+                    "num_start": args.num_start,
+                    "num_end": args.num_end,
+                    "single_after": args.single_after,
                     "seed": args.seed + idx,
                     "output": str(out_path),
                     "force": args.force,

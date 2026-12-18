@@ -526,6 +526,10 @@ def record_coloring_video(
     randomize: bool = False,
     seed: int | None = None,
     hide_header: bool = True,
+    batch_size: int | None = None,
+    num_start: int | None = None,
+    num_end: int | None = None,
+    single_after: int | None = None,
     width: int = 1920,
     height: int = 1080,
     fps: int = 30,
@@ -601,6 +605,7 @@ def record_coloring_video(
     clips_order: list[SpeechClip] = []
     frames: list[tuple[float, Path]] = []
     frame_lock = threading.Lock()
+    frame_writer = ThreadPoolExecutor(max_workers=2)
     capturing = {"active": False}
 
     try:
@@ -659,24 +664,24 @@ def record_coloring_video(
 
             cdp = context.new_cdp_session(page)
 
+            def _write_frame(fpath: Path, b64_data: str) -> None:
+                fpath.write_bytes(base64.b64decode(b64_data))
+
             def on_frame(event):
+                session_id = event["sessionId"]
+                try:
+                    cdp.send("Page.screencastFrameAck", {"sessionId": session_id})
+                except Exception:
+                    pass
                 if not capturing["active"]:
-                    try:
-                        cdp.send("Page.screencastFrameAck", {"sessionId": event["sessionId"]})
-                    except Exception:
-                        pass
                     return
                 ts = float(event["metadata"]["timestamp"])
-                data = base64.b64decode(event["data"])
+                b64_data = event["data"]
                 with frame_lock:
                     idx = len(frames)
                     fpath = frames_dir / f"frame_{idx:06d}.jpg"
-                    fpath.write_bytes(data)
                     frames.append((ts, fpath))
-                try:
-                    cdp.send("Page.screencastFrameAck", {"sessionId": event["sessionId"]})
-                except Exception:
-                    pass
+                frame_writer.submit(_write_frame, fpath, b64_data)
 
             cdp.on("Page.screencastFrame", on_frame)
 
@@ -737,6 +742,19 @@ def record_coloring_video(
                 page.click("#save-settings-btn")
                 page.wait_for_timeout(200)
 
+            if batch_size is not None or num_start is not None or num_end is not None or single_after is not None:
+                props: dict[str, int] = {}
+                if batch_size is not None:
+                    props["batchSize"] = int(batch_size)
+                if num_start is not None:
+                    props["numStart"] = int(num_start)
+                if num_end is not None:
+                    props["numEnd"] = int(num_end)
+                if single_after is not None:
+                    props["singleAfter"] = int(single_after)
+                page.evaluate("(p) => { if (typeof configureStudio === 'function') configureStudio(p); }", props)
+                page.wait_for_timeout(150)
+
             if hide_header:
                 page.evaluate("""() => {
                     const h = document.getElementById('studio-header');
@@ -752,7 +770,7 @@ def record_coloring_video(
                 "Page.startScreencast",
                 {
                     "format": "jpeg",
-                    "quality": 92,
+                    "quality": 90,
                     "maxWidth": width,
                     "maxHeight": height,
                     "everyNthFrame": 1,
@@ -764,10 +782,10 @@ def record_coloring_video(
 
             for m_idx, current_mode in enumerate(modes_to_run):
                 if current_mode == "123":
-                    page.evaluate("() => document.getElementById('mode-123-btn')?.click()")
+                    page.evaluate("() => { if (typeof configureStudio === 'function') configureStudio({ mode: '123' }); else document.getElementById('mode-123-btn')?.click(); }")
                     page.wait_for_timeout(300)
                 elif m_idx == 0 and current_mode == "ABC":
-                    page.evaluate("() => document.getElementById('mode-abc-btn')?.click()")
+                    page.evaluate("() => { if (typeof configureStudio === 'function') configureStudio({ mode: 'ABC' }); else document.getElementById('mode-abc-btn')?.click(); }")
                     page.wait_for_timeout(200)
 
                 print(f"[2/4] Hitting Auto button (mode={current_mode})...")
@@ -801,6 +819,7 @@ def record_coloring_video(
             except Exception:
                 pass
             browser.close()
+        frame_writer.shutdown(wait=True)
 
         if len(frames) < 2:
             raise RuntimeError(f"Too few frames captured ({len(frames)}).")
@@ -854,6 +873,7 @@ def record_coloring_video(
         print(f"Done! Full 16:9 video saved to: {output_path}")
         return output_path
     finally:
+        frame_writer.shutdown(wait=True)
         sapi.close()
         if not keep_temp:
             shutil.rmtree(tmp_dir, ignore_errors=True)
@@ -888,6 +908,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--randomize", action="store_true", help="Randomize BG theme, pattern, border, colors, and voice")
     parser.add_argument("--seed", type=int, default=None, help="Optional RNG seed for reproducible randomization")
     parser.add_argument("--show-header", action="store_true", help="Keep top toolbar visible during recording")
+    parser.add_argument("--batch-size", type=int, default=None, help="Items per screen (e.g. 1, 3, 5)")
+    parser.add_argument("--num-start", type=int, default=None, help="Start number for 123 mode (default 1)")
+    parser.add_argument("--num-end", type=int, default=None, help="End number for 123 mode (default 10, up to 999)")
+    parser.add_argument("--single-after", type=int, default=None, help="Show 1 per screen above this number (default 10)")
     parser.add_argument("--width", type=int, default=1920, help="Output video width (default 1920)")
     parser.add_argument("--height", type=int, default=1080, help="Output video height (default 1080)")
     parser.add_argument("--fps", type=int, default=30, help="Output FPS (default 30)")
@@ -924,6 +948,10 @@ def main() -> int:
         randomize=args.randomize,
         seed=args.seed,
         hide_header=not args.show_header,
+        batch_size=args.batch_size,
+        num_start=args.num_start,
+        num_end=args.num_end,
+        single_after=args.single_after,
         width=args.width,
         height=args.height,
         fps=args.fps,
