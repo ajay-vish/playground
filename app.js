@@ -745,6 +745,48 @@ function renderLetterLayers() {
       const halfW = Math.max(fontSize * 0.34, metrics.width * 0.54);
       const halfH = fontSize * 0.42;
       const key = `${lineIdx}-${i}-${ch}`;
+      const bx1 = Math.max(0, centerX - halfW);
+      const by1 = Math.max(0, y - halfH);
+      const bx2 = Math.min(w, centerX + halfW);
+      const by2 = Math.min(h, y + halfH);
+
+      // Fill the invisible mask canvas so coloring stays inside the letter/number
+      maskCtx.fillStyle = '#000000';
+      maskCtx.fillText(ch, centerX, y);
+
+      // Find actual top-most and top-right-corner ink pixel for exact corner emoji anchoring
+      let topInkY = by1;
+      let topRightX = bx2;
+      try {
+        const sx = Math.floor(bx1);
+        const sy = Math.floor(by1);
+        const sw = Math.max(1, Math.ceil(bx2 - bx1));
+        const sh = Math.max(1, Math.ceil(by2 - by1));
+        const mPixels = maskCtx.getImageData(sx, sy, sw, sh).data;
+        let foundTop = -1;
+        for (let py = 0; py < sh && foundTop === -1; py += 2) {
+          for (let px = 0; px < sw; px += 2) {
+            if (mPixels[(py * sw + px) * 4 + 3] > 120) {
+              foundTop = py;
+              break;
+            }
+          }
+        }
+        if (foundTop !== -1) {
+          topInkY = sy + foundTop;
+          const bandEnd = Math.min(sh, foundTop + Math.max(18, Math.floor(sh * 0.22)));
+          let maxRx = -1;
+          for (let py = foundTop; py < bandEnd; py += 2) {
+            for (let px = sw - 1; px >= 0; px -= 2) {
+              if (mPixels[(py * sw + px) * 4 + 3] > 120) {
+                if (px > maxRx) maxRx = px;
+                break;
+              }
+            }
+          }
+          if (maxRx !== -1) topRightX = sx + maxRx;
+        }
+      } catch (_) {}
 
       state.charRegions.push({
         ch,
@@ -753,18 +795,16 @@ function renderLetterLayers() {
         charIdx: i,
         lineCount: lines.length,
         charGap,
-        x1: Math.max(0, centerX - halfW),
-        y1: Math.max(0, y - halfH),
-        x2: Math.min(w, centerX + halfW),
-        y2: Math.min(h, y + halfH),
+        x1: bx1,
+        y1: by1,
+        x2: bx2,
+        y2: by2,
+        topInkY,
+        topRightX,
         centerX,
         centerY: y,
         fontSize
       });
-
-      // Fill the invisible mask canvas so coloring stays inside the letter/number
-      maskCtx.fillStyle = '#000000';
-      maskCtx.fillText(ch, centerX, y);
 
       // Crisp outer-only border for solid/dashed; full round circles for dotted
       outlineCtx.save();
@@ -802,18 +842,20 @@ function getRewardBadgeSize(reg, w, h) {
 }
 
 function computeCornerEmojiPosition(reg, smallSize, placedCoords, w, h) {
-  const pad = smallSize * 0.58;
+  const pad = smallSize * 0.56;
   const clampX = (x) => Math.max(pad, Math.min(w - pad, x));
   const clampY = (y) => Math.max(pad, Math.min(h - pad, y));
 
-  // Anchor directly onto the top-right corner of this exact character
+  // Anchor directly onto the actual top-right ink corner of this specific character
   const strokeBuf = Math.max(6, reg.fontSize * 0.025);
-  const cornerX = reg.x2 - smallSize * 0.08;
-  const cornerY = reg.y1 - strokeBuf - smallSize * 0.38;
+  const anchorX = reg.topRightX != null ? reg.topRightX : reg.x2;
+  const anchorY = reg.topInkY != null ? reg.topInkY : reg.y1;
+  const cornerX = anchorX + smallSize * 0.04;
+  const cornerY = anchorY - strokeBuf - smallSize * 0.42;
   const candidates = [
     { x: clampX(cornerX), y: clampY(cornerY) },
-    { x: clampX(reg.x2 + smallSize * 0.12), y: clampY(reg.y1 - smallSize * 0.18) },
-    { x: clampX(reg.centerX + (reg.x2 - reg.centerX) * 0.55), y: clampY(cornerY - smallSize * 0.12) },
+    { x: clampX(anchorX + smallSize * 0.28), y: clampY(anchorY - smallSize * 0.16) },
+    { x: clampX(reg.centerX + (anchorX - reg.centerX) * 0.65), y: clampY(cornerY - smallSize * 0.08) },
     { x: clampX(reg.x1 + smallSize * 0.08), y: clampY(cornerY) },
     { x: clampX(cornerX), y: clampY(reg.y2 + strokeBuf + smallSize * 0.42) }
   ];
@@ -1595,7 +1637,8 @@ async function runAutoStep(regionIdx) {
   let segIdx = 0;
   const totalSegs = segments.length;
   const targetBrushMs = Math.max(900, Math.round(4200 / autoSpeed));
-  const brushStartTime = performance.now();
+  let accumBrushMs = 0;
+  let lastRafTime = performance.now();
 
   const finishBrush = () => {
     autoRafId = null;
@@ -1618,7 +1661,11 @@ async function runAutoStep(regionIdx) {
 
   const animateBrush = (now) => {
     if (!isAutoPlaying) { autoRafId = null; return; }
-    const progress = Math.min(1, (now - brushStartTime) / targetBrushMs);
+    // Clamp per-frame dt so background pauses never teleport the brush to 100%
+    const dt = Math.min(40, Math.max(8, now - lastRafTime));
+    lastRafTime = now;
+    accumBrushMs += dt;
+    const progress = Math.min(1, accumBrushMs / targetBrushMs);
     const targetIdx = Math.min(totalSegs, Math.max(segIdx + 1, Math.floor(progress * totalSegs)));
 
     while (segIdx < targetIdx) {

@@ -603,6 +603,8 @@ def record_coloring_video(
     )
     clips_by_seq: dict[int, SpeechClip] = {}
     clips_order: list[SpeechClip] = []
+    speech_cache: dict[str, tuple[Path, float, int, int, int, list[dict]]] = {}
+    speech_cache_lock = threading.Lock()
     frames: list[tuple[float, Path]] = []
     frame_lock = threading.Lock()
     frame_writer = ThreadPoolExecutor(max_workers=2)
@@ -628,13 +630,24 @@ def record_coloring_video(
             page = context.new_page()
             page.add_init_script(SPEECH_SHIM_JS)
 
-            def py_synth_speech(seq: int, text: str, _rate: float, _pitch: float, _vol: float):
-                wav_path = audio_dir / f"tts_{int(seq):05d}.wav"
+            def _synth_uncached(text: str, out_wav: Path) -> tuple[Path, float, int, int, int, list[dict]]:
                 if edge_synth is not None:
-                    dur_s, sr, ch, sw, boundaries = edge_synth.synthesize(text, wav_path)
+                    dur_s, sr, ch, sw, boundaries = edge_synth.synthesize(text, out_wav)
                 else:
-                    dur_s, sr, ch, sw = sapi.synthesize(text, wav_path, ffmpeg_exe=ffmpeg_exe)
-                    boundaries = compute_wav_boundaries(wav_path, text)
+                    dur_s, sr, ch, sw = sapi.synthesize(text, out_wav, ffmpeg_exe=ffmpeg_exe)
+                    boundaries = compute_wav_boundaries(out_wav, text)
+                return (out_wav, dur_s, sr, ch, sw, boundaries)
+
+            def py_synth_speech(seq: int, text: str, _rate: float, _pitch: float, _vol: float):
+                with speech_cache_lock:
+                    cached = speech_cache.get(text)
+                if cached is not None:
+                    wav_path, dur_s, sr, ch, sw, boundaries = cached
+                else:
+                    wav_path = audio_dir / f"tts_{int(seq):05d}.wav"
+                    wav_path, dur_s, sr, ch, sw, boundaries = _synth_uncached(text, wav_path)
+                    with speech_cache_lock:
+                        speech_cache[text] = (wav_path, dur_s, sr, ch, sw, boundaries)
                 clip = SpeechClip(
                     seq=int(seq),
                     text=text,
@@ -764,6 +777,45 @@ def record_coloring_video(
                 page.wait_for_timeout(150)
 
             modes_to_run = ["ABC", "123"] if mode.upper() == "BOTH" else [mode.upper()]
+
+            # Pre-synthesize TTS phrases before screencast starts so recording never stalls on network/TTS
+            planned_phrases = page.evaluate(
+                """(args) => {
+                    const [modes, cap] = args;
+                    const out = [];
+                    const prevMode = state.mode;
+                    let itemCount = 0;
+                    for (const m of modes) {
+                        state.mode = m;
+                        for (const grp of getSequenceGroups()) {
+                            for (const tok of grp) {
+                                if (cap && itemCount >= cap) break;
+                                const cIdx = autoColorOrder[itemCount % autoColorOrder.length] ?? (itemCount % ALL_COLORS.length);
+                                out.push(`${ALL_COLORS[cIdx].name} color`);
+                                out.push(formatPhraseWithSpelling(tok, getItemPhrase(tok)));
+                                itemCount++;
+                            }
+                            if (cap && itemCount >= cap) break;
+                        }
+                        if (cap && itemCount >= cap) break;
+                    }
+                    state.mode = prevMode;
+                    return Array.from(new Set(out));
+                }""",
+                [modes_to_run, 6 if (max_seconds is not None and max_seconds <= 25) else 0],
+            )
+            if planned_phrases:
+                print(f"[prewarm] Synthesizing {len(planned_phrases)} voice clips...")
+
+                def _prewarm_one(idx_txt: tuple[int, str]) -> None:
+                    p_idx, p_txt = idx_txt
+                    out_wav = audio_dir / f"cache_{p_idx:04d}.wav"
+                    res = _synth_uncached(p_txt, out_wav)
+                    with speech_cache_lock:
+                        speech_cache[p_txt] = res
+
+                with ThreadPoolExecutor(max_workers=6) as pre_pool:
+                    list(pre_pool.map(_prewarm_one, enumerate(planned_phrases)))
 
             capturing["active"] = True
             cdp.send(
