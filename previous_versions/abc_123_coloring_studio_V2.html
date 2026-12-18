@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ABC &amp; 123 Coloring Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Nunito, Fredoka, Bubblegum Sans, Comfortaa, Varela Round -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&family=Comfortaa:wght@700&family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&family=Varela+Round&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #fef9c3 0%, #e0f2fe 50%, #fce7f3 100%);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .brush-cursor-active {
+      cursor: none !important;
+    }
+    #brush-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 72px;
+      height: 72px;
+      pointer-events: none;
+      z-index: 9999;
+      display: none;
+      will-change: transform;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
+    }
+    .reward-emoji-anim {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9000;
+      line-height: 1;
+      transform: translate(-50%, -50%);
+      filter: drop-shadow(0 8px 18px rgba(0,0,0,0.22));
+      transition: left 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+                  top 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+                  font-size 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.3s ease;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- Top Toolbar -->
+  <header class="w-full bg-white/95 backdrop-blur-md border-b-2 border-amber-200 px-3 py-2 shadow-sm z-30 shrink-0">
+    <div class="max-w-full mx-auto flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+
+      <!-- Mode & Group Navigation -->
+      <div class="flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-xl p-1">
+        <button id="prev-group-btn" title="Previous Group (Arrow Left)"
+          class="px-2 py-1 rounded-lg text-xs font-extrabold bg-white hover:bg-amber-100 text-amber-800 border border-amber-200 transition active:scale-95">
+          &lt;
+        </button>
+        <button id="mode-abc-btn"
+          class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-amber-950 shadow-sm transition active:scale-95">
+          ABC
+        </button>
+        <button id="mode-123-btn"
+          class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-slate-600 hover:bg-amber-100 transition active:scale-95">
+          123
+        </button>
+        <button id="next-group-btn" title="Next Group (Arrow Right)"
+          class="px-2 py-1 rounded-lg text-xs font-extrabold bg-white hover:bg-amber-100 text-amber-800 border border-amber-200 transition active:scale-95">
+          &gt;
+        </button>
+      </div>
+
+      <!-- Custom Top / Bottom Inputs -->
+      <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
+        <input id="top-text-input" type="text" maxlength="10" placeholder="Top"
+          class="w-14 sm:w-16 px-1.5 py-0.5 text-xs font-bold uppercase text-center rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        <input id="bottom-text-input" type="text" maxlength="10" placeholder="Bot"
+          class="w-14 sm:w-16 px-1.5 py-0.5 text-xs font-bold uppercase text-center rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+        <button id="apply-text-btn"
+          class="px-2 py-0.5 rounded-lg text-xs font-extrabold bg-sky-500 hover:bg-sky-600 text-white transition active:scale-95">
+          Apply
+        </button>
+      </div>
+
+      <!-- Font Selector -->
+      <select id="font-select" title="Font Style"
+        class="px-2 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-400">
+        <option value="Fredoka">Fredoka</option>
+        <option value="Nunito">Nunito</option>
+        <option value="Bubblegum Sans">Bubblegum</option>
+        <option value="Comfortaa">Comfortaa</option>
+        <option value="Varela Round">Varela</option>
+      </select>
+
+      <!-- Border Variant Selector -->
+      <select id="border-select" title="Outline Border Style"
+        class="px-2 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-400">
+        <option value="solid">Solid</option>
+        <option value="dashed">Dashed</option>
+        <option value="dotted">Dotted</option>
+      </select>
+
+      <!-- SVG/PNG Upload -->
+      <div class="flex items-center gap-1">
+        <label for="upload-outline-input" title="Upload SVG/PNG Outline (e.g. from svgrepo.com)"
+          class="cursor-pointer px-2.5 py-1.5 rounded-xl text-xs font-bold bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 transition active:scale-95">
+          📂 SVG/PNG
+        </label>
+        <input id="upload-outline-input" type="file" accept=".svg,.png,.jpg,.jpeg,.webp" class="hidden" />
+        <button id="clear-outline-btn" title="Remove uploaded outline"
+          class="hidden px-2 py-1.5 rounded-xl text-xs font-extrabold bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 transition active:scale-95">
+          ✕
+        </button>
+      </div>
+
+      <!-- Brush Size -->
+      <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
+        <span class="text-[11px] font-bold text-slate-600">Size</span>
+        <input id="brush-size-slider" type="range" min="12" max="90" value="44" class="w-16 sm:w-20 accent-sky-500" />
+      </div>
+
+      <!-- Eraser -->
+      <button id="eraser-btn" title="Eraser"
+        class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-amber-100 text-slate-700 border border-slate-300 transition active:scale-95">
+        🧽 Eraser
+      </button>
+
+      <!-- Lock Inside Lines -->
+      <button id="lock-lines-btn" title="Lock paint inside the letters"
+        class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 transition active:scale-95">
+        🔒 Inside
+      </button>
+
+      <!-- Auto Play Mode -->
+      <button id="auto-play-btn" title="Auto-Color Letters & Numbers Hands-Free"
+        class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white border border-emerald-600 shadow-sm transition active:scale-95">
+        ▶ Auto
+      </button>
+
+      <!-- Voice Toggle, Picker & Spell Checkbox -->
+      <div class="flex items-center gap-1 bg-purple-50 border border-purple-200 rounded-xl px-2 py-1">
+        <button id="voice-toggle-btn" title="Toggle Voice Announcements"
+          class="px-1.5 py-0.5 rounded-lg text-xs font-extrabold bg-purple-500 text-white transition active:scale-95">
+          🔊 Voice
+        </button>
+        <select id="voice-select" title="Choose Soft Voice"
+          class="max-w-[110px] px-1 py-0.5 rounded-lg text-[11px] font-bold bg-white border border-purple-200 text-purple-900 focus:outline-none">
+          <option value="">Auto Soft</option>
+        </select>
+        <label class="flex items-center gap-1 text-[11px] font-bold text-purple-900 cursor-pointer pl-1">
+          <input id="spell-checkbox" type="checkbox" class="accent-purple-600 w-3.5 h-3.5" />
+          Spell
+        </label>
+      </div>
+
+      <!-- Clear -->
+      <button id="clear-btn" title="Clear Paint"
+        class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition active:scale-95">
+        🗑️ Clear
+      </button>
+
+      <!-- Settings Cog -->
+      <button id="settings-btn" title="Word, Emoji & Threshold Settings"
+        class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition active:scale-95">
+        ⚙️ Settings
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Canvas Workspace -->
+  <main class="flex-1 w-full flex items-center justify-center p-2 sm:p-4 overflow-hidden relative">
+    <div id="canvas-card" class="relative w-full h-full max-w-6xl bg-white rounded-3xl shadow-xl border-4 border-amber-200 overflow-hidden touch-none">
+      <!-- Bottom: User Paint Layer -->
+      <canvas id="paint-canvas" class="absolute inset-0 w-full h-full block"></canvas>
+      <!-- Top: Crisp Letter / Uploaded Outlines -->
+      <canvas id="outline-canvas" class="absolute inset-0 w-full h-full block pointer-events-none"></canvas>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast"
+      class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white px-4 py-2 rounded-2xl text-sm font-bold shadow-lg opacity-0 transition-opacity duration-200 z-50">
+      Ready!
+    </div>
+  </main>
+
+  <!-- Bottom Color Palette Bar (6 colors per set, 5 sets = 30 total) -->
+  <footer class="w-full bg-white/95 backdrop-blur-md border-t-2 border-amber-200 px-3 py-2.5 shadow-sm z-30 shrink-0">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
+      <button id="palette-prev-btn" title="Previous Color Set"
+        class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-2xl font-black flex items-center justify-center border-2 border-amber-300 transition active:scale-95 shrink-0">
+        ‹
+      </button>
+
+      <div id="palette-swatches" class="flex-1 flex items-center justify-center gap-2 sm:gap-4 overflow-x-auto py-1"></div>
+
+      <button id="palette-next-btn" title="Next Color Set"
+        class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-2xl font-black flex items-center justify-center border-2 border-amber-300 transition active:scale-95 shrink-0">
+        ›
+      </button>
+
+      <div class="hidden sm:flex flex-col items-end min-w-[90px] shrink-0">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Active Color</span>
+        <span id="active-color-label" class="text-sm font-extrabold text-slate-800">Red</span>
+        <span id="palette-set-label" class="text-[10px] font-bold text-amber-600">Set 1 / 5</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Custom Big Cartoon Paintbrush Cursor SVG -->
+  <div id="brush-cursor">
+    <svg viewBox="0 0 80 80" width="72" height="72" xmlns="http://www.w3.org/2000/svg">
+      <!-- Handle -->
+      <path d="M22 50 L62 10 C66 6 73 13 69 17 L29 57 Z" fill="#F59E0B" stroke="#78350F" stroke-width="3.5" stroke-linejoin="round" />
+      <!-- Ferrule -->
+      <path d="M16 56 L26 46 L34 54 L24 64 Z" fill="#CBD5E1" stroke="#334155" stroke-width="3" stroke-linejoin="round" />
+      <!-- Bristles -->
+      <path id="cursor-bristle-fill" d="M5 75 C4 61 12 53 20 53 L27 60 C27 68 19 76 5 75 Z" fill="#EF4444" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round" />
+      <!-- Shine -->
+      <path d="M11 66 C12 62 16 58 20 57" stroke="rgba(255,255,255,0.65)" stroke-width="2.5" stroke-linecap="round" fill="none" />
+    </svg>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-3">
+    <div class="bg-white w-full max-w-2xl max-h-[88vh] rounded-3xl shadow-2xl border-4 border-amber-200 flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-3.5 bg-amber-50 border-b border-amber-200">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-800">⚙️ Letter &amp; Number Settings</h2>
+          <p class="text-xs font-semibold text-slate-500">Pick a word preset set, customize phrases/emojis, or adjust the reward threshold.</p>
+        </div>
+        <button id="close-settings-btn"
+          class="w-9 h-9 rounded-xl bg-white hover:bg-rose-100 text-slate-700 hover:text-rose-700 font-black border border-slate-200 transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- Preset Sets & Threshold Slider -->
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <label for="preset-set-select" class="text-xs font-extrabold text-slate-700">Word Preset:</label>
+          <select id="preset-set-select"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <option value="0">Set 1: Apple, Ball, Cat...</option>
+            <option value="1">Set 2: Ant, Bus, Car...</option>
+            <option value="2">Set 3: Airplane, Bear, Cake...</option>
+            <option value="3">Set 4: Arm, Banana, Crown...</option>
+            <option value="4">Set 5: Arrow, Bee, Duck...</option>
+          </select>
+          <button id="apply-preset-btn"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-amber-400 hover:bg-amber-500 text-amber-950 transition">
+            Load Set
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-extrabold text-slate-700">Emoji Pop-up Threshold:</span>
+          <input id="completion-threshold-slider" type="range" min="25" max="90" value="60" class="w-24 accent-emerald-500" />
+          <span id="completion-threshold-value" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">60%</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-extrabold text-slate-700">Auto Brush Speed:</span>
+          <input id="auto-speed-slider" type="range" min="1" max="5" step="1" value="3" class="w-24 accent-sky-500" />
+          <span id="auto-speed-value" class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold">3x</span>
+        </div>
+      </div>
+
+      <!-- Filter -->
+      <div class="px-5 py-2 border-b border-slate-100">
+        <input id="settings-filter-input" type="text" placeholder="Filter (e.g. A, 1, Apple)..."
+          class="w-full px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+      </div>
+
+      <!-- Scrollable Table -->
+      <div class="flex-1 overflow-y-auto px-5 py-2">
+        <table class="w-full text-left border-collapse">
+          <thead class="sticky top-0 bg-white border-b border-slate-200 text-xs font-extrabold text-slate-500 uppercase">
+            <tr>
+              <th class="py-2 w-12">Char</th>
+              <th class="py-2">Announcement Phrase</th>
+              <th class="py-2 w-20 text-center">Emoji</th>
+              <th class="py-2 w-14 text-center">Test</th>
+            </tr>
+          </thead>
+          <tbody id="settings-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="flex items-center justify-between px-5 py-3 bg-slate-50 border-t border-slate-200">
+        <button id="reset-settings-btn"
+          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 transition">
+          Reset Defaults
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="cancel-settings-btn"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition">
+            Cancel
+          </button>
+          <button id="save-settings-btn"
+            class="px-4 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm transition">
+            Save Changes
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Guard against harmless ResizeObserver loop warnings
+    window.addEventListener('error', (e) => {
+      if (e.message && e.message.includes('ResizeObserver loop')) {
+        e.stopImmediatePropagation();
+      }
+    });
+
+    const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const DIGITS = '1234567890';
+    const SETTINGS_STORAGE_KEY = 'abc_coloring_studio_mappings_v2';
+
+    // 5 distinct sets of 6 bright kid-friendly colors (30 total so all 26 letters get 1 unique color!)
+    const COLOR_SETS = [
+      [
+        { name: 'Red', hex: '#EF4444' },
+        { name: 'Orange', hex: '#F97316' },
+        { name: 'Yellow', hex: '#FACC15' },
+        { name: 'Green', hex: '#22C55E' },
+        { name: 'Blue', hex: '#3B82F6' },
+        { name: 'Purple', hex: '#A855F7' }
+      ],
+      [
+        { name: 'Hot Pink', hex: '#EC4899' },
+        { name: 'Sky Blue', hex: '#0EA5E9' },
+        { name: 'Lime', hex: '#84CC16' },
+        { name: 'Teal', hex: '#14B8A6' },
+        { name: 'Brown', hex: '#92400E' },
+        { name: 'Black', hex: '#1F2937' }
+      ],
+      [
+        { name: 'Coral', hex: '#FB7185' },
+        { name: 'Lavender', hex: '#C084FC' },
+        { name: 'Mint', hex: '#34D399' },
+        { name: 'Peach', hex: '#FDBA74' },
+        { name: 'Gold', hex: '#EAB308' },
+        { name: 'Silver', hex: '#94A3B8' }
+      ],
+      [
+        { name: 'Crimson', hex: '#DC2626' },
+        { name: 'Amber', hex: '#D97706' },
+        { name: 'Emerald', hex: '#059669' },
+        { name: 'Cyan', hex: '#06B6D4' },
+        { name: 'Indigo', hex: '#4F46E5' },
+        { name: 'Magenta', hex: '#D946EF' }
+      ],
+      [
+        { name: 'Rose', hex: '#F43F5E' },
+        { name: 'Tangerine', hex: '#EA580C' },
+        { name: 'Olive', hex: '#65A30D' },
+        { name: 'Turquoise', hex: '#0D9488' },
+        { name: 'Royal Blue', hex: '#2563EB' },
+        { name: 'Plum', hex: '#9333EA' }
+      ]
+    ];
+    const ALL_COLORS = COLOR_SETS.flat();
+
+    // Default Phrases & Emojis
+    const DEFAULT_CHAR_PHRASES = {
+      A: 'A for Apple', B: 'B for Ball', C: 'C for Cat', D: 'D for Dog', E: 'E for Elephant',
+      F: 'F for Fish', G: 'G for Grapes', H: 'H for Hat', I: 'I for Ice Cream', J: 'J for Juice',
+      K: 'K for Kite', L: 'L for Lion', M: 'M for Mango', N: 'N for Nest', O: 'O for Orange',
+      P: 'P for Parrot', Q: 'Q for Queen', R: 'R for Rabbit', S: 'S for Sun', T: 'T for Tiger',
+      U: 'U for Umbrella', V: 'V for Van', W: 'W for Watch', X: 'X for Xylophone', Y: 'Y for Yak',
+      Z: 'Z for Zebra',
+      '1': 'O, N, E, One', '2': 'T, W, O, Two', '3': 'T, H, R, E, E, Three',
+      '4': 'F, O, U, R, Four', '5': 'F, I, V, E, Five', '6': 'S, I, X, Six',
+      '7': 'S, E, V, E, N, Seven', '8': 'E, I, G, H, T, Eight', '9': 'N, I, N, E, Nine',
+      '0': 'Z, E, R, O, Zero'
+    };
+
+    const DEFAULT_CHAR_EMOJIS = {
+      A: '🍎', B: '⚽', C: '🐱', D: '🐶', E: '🐘',
+      F: '🐟', G: '🍇', H: '🎩', I: '🍦', J: '🧃',
+      K: '🪁', L: '🦁', M: '🥭', N: '🪺', O: '🍊',
+      P: '🦜', Q: '👑', R: '🐰', S: '☀️', T: '🐯',
+      U: '☂️', V: '🚐', W: '⌚', X: '🎹', Y: '🐂',
+      Z: '🦓',
+      '1': '1️⃣', '2': '2️⃣', '3': '3️⃣', '4': '4️⃣', '5': '5️⃣',
+      '6': '6️⃣', '7': '7️⃣', '8': '8️⃣', '9': '9️⃣', '0': '0️⃣'
+    };
+
+    // 5 Word & Emoji Preset Sets for Settings
+    const WORD_PRESET_SETS = [
+      { phrases: { ...DEFAULT_CHAR_PHRASES }, emojis: { ...DEFAULT_CHAR_EMOJIS } },
+      {
+        phrases: { A: 'A for Ant', B: 'B for Bus', C: 'C for Car', D: 'D for Drum', E: 'E for Egg', F: 'F for Frog' },
+        emojis: { A: '🐜', B: '🚌', C: '🚗', D: '🥁', E: '🥚', F: '🐸' }
+      },
+      {
+        phrases: { A: 'A for Airplane', B: 'B for Bear', C: 'C for Cake', D: 'D for Dolphin', E: 'E for Eagle', F: 'F for Flower' },
+        emojis: { A: '✈️', B: '🐻', C: '🎂', D: '🐬', E: '🦅', F: '🌸' }
+      },
+      {
+        phrases: { A: 'A for Arm', B: 'B for Banana', C: 'C for Crown', D: 'D for Deer', E: 'E for Earth', F: 'F for Fox' },
+        emojis: { A: '💪', B: '🍌', C: '👑', D: '🦌', E: '🌍', F: '🦊' }
+      },
+      {
+        phrases: { A: 'A for Arrow', B: 'B for Bee', C: 'C for Cow', D: 'D for Duck', E: 'E for Envelope', F: 'F for Fire' },
+        emojis: { A: '🏹', B: '🐝', C: '🐄', D: '🦆', E: '✉️', F: '🔥' }
+      }
+    ];
+
+    let CHAR_PHRASES = { ...DEFAULT_CHAR_PHRASES };
+    let CHAR_EMOJIS = { ...DEFAULT_CHAR_EMOJIS };
+    let completionThreshold = 0.6;
+    let autoSpeed = 3; // 1 (slowest) to 5 (fastest)
+
+    try {
+      const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed.phrases) CHAR_PHRASES = { ...DEFAULT_CHAR_PHRASES, ...parsed.phrases };
+        if (parsed.emojis) CHAR_EMOJIS = { ...DEFAULT_CHAR_EMOJIS, ...parsed.emojis };
+        if (typeof parsed.threshold === 'number') completionThreshold = parsed.threshold;
+        if (typeof parsed.autoSpeed === 'number') autoSpeed = parsed.autoSpeed;
+      }
+    } catch (err) {
+      // Ignore storage errors
+    }
+
+    // DOM References
+    const canvasCard = document.getElementById('canvas-card');
+    const paintCanvas = document.getElementById('paint-canvas');
+    const outlineCanvas = document.getElementById('outline-canvas');
+    const paintCtx = paintCanvas.getContext('2d');
+    const outlineCtx = outlineCanvas.getContext('2d');
+    const maskCanvas = document.createElement('canvas');
+    const maskCtx = maskCanvas.getContext('2d');
+
+    const prevGroupBtn = document.getElementById('prev-group-btn');
+    const nextGroupBtn = document.getElementById('next-group-btn');
+    const modeAbcBtn = document.getElementById('mode-abc-btn');
+    const mode123Btn = document.getElementById('mode-123-btn');
+    const topTextInput = document.getElementById('top-text-input');
+    const bottomTextInput = document.getElementById('bottom-text-input');
+    const applyTextBtn = document.getElementById('apply-text-btn');
+    const fontSelect = document.getElementById('font-select');
+    const borderSelect = document.getElementById('border-select');
+    const uploadOutlineInput = document.getElementById('upload-outline-input');
+    const clearOutlineBtn = document.getElementById('clear-outline-btn');
+    const brushSizeSlider = document.getElementById('brush-size-slider');
+    const eraserBtn = document.getElementById('eraser-btn');
+    const lockLinesBtn = document.getElementById('lock-lines-btn');
+    const autoPlayBtn = document.getElementById('auto-play-btn');
+    const voiceToggleBtn = document.getElementById('voice-toggle-btn');
+    const voiceSelect = document.getElementById('voice-select');
+    const spellCheckbox = document.getElementById('spell-checkbox');
+    const clearBtn = document.getElementById('clear-btn');
+
+    const paletteSwatches = document.getElementById('palette-swatches');
+    const palettePrevBtn = document.getElementById('palette-prev-btn');
+    const paletteNextBtn = document.getElementById('palette-next-btn');
+    const activeColorLabel = document.getElementById('active-color-label');
+    const paletteSetLabel = document.getElementById('palette-set-label');
+
+    const brushCursor = document.getElementById('brush-cursor');
+    const cursorBristleFill = document.getElementById('cursor-bristle-fill');
+    const toast = document.getElementById('toast');
+
+    const settingsBtn = document.getElementById('settings-btn');
+    const settingsModal = document.getElementById('settings-modal');
+    const closeSettingsBtn = document.getElementById('close-settings-btn');
+    const cancelSettingsBtn = document.getElementById('cancel-settings-btn');
+    const saveSettingsBtn = document.getElementById('save-settings-btn');
+    const resetSettingsBtn = document.getElementById('reset-settings-btn');
+    const presetSetSelect = document.getElementById('preset-set-select');
+    const applyPresetBtn = document.getElementById('apply-preset-btn');
+    const completionThresholdSlider = document.getElementById('completion-threshold-slider');
+    const completionThresholdValue = document.getElementById('completion-threshold-value');
+    const autoSpeedSlider = document.getElementById('auto-speed-slider');
+    const autoSpeedValue = document.getElementById('auto-speed-value');
+    const settingsFilterInput = document.getElementById('settings-filter-input');
+    const settingsTableBody = document.getElementById('settings-table-body');
+
+    // App State
+    const state = {
+      mode: 'ABC',
+      groupIndex: 0,
+      customTop: '',
+      customBottom: '',
+      font: 'Fredoka',
+      borderStyle: 'solid',
+      brushSize: 44,
+      isEraser: false,
+      lockInside: true,
+      activeColor: COLOR_SETS[0][0].hex,
+      activeColorName: COLOR_SETS[0][0].name,
+      colorSetIndex: 0,
+      voiceEnabled: true,
+      uploadedImage: null,
+      charRegions: []
+    };
+
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+    const announcedKeys = new Set();
+    const completedKeys = new Set();
+    const mountedEmojis = [];
+    let toastTimer = null;
+    let availableVoices = [];
+    let isAutoPlaying = false;
+    let autoColorIndex = 0;
+    let autoTimer = null;
+    let resizeTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 1700);
+    }
+
+    function clearMountedEmojis() {
+      while (mountedEmojis.length) {
+        const el = mountedEmojis.pop();
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      }
+    }
+
+    // Soft Natural Voice Selection
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices().filter(v => v.lang && v.lang.startsWith('en'));
+      const score = (v) => {
+        const n = v.name.toLowerCase();
+        let s = 0;
+        if (n.includes('natural') || n.includes('neural') || n.includes('online')) s += 50;
+        if (n.includes('aria') || n.includes('jenny') || n.includes('ana') || n.includes('samantha') || n.includes('ava') || n.includes('serena')) s += 30;
+        if (n.includes('google uk english female')) s += 25;
+        if (n.includes('female')) s += 10;
+        if (n.includes('zira') || n.includes('david')) s -= 20;
+        return s;
+      };
+      availableVoices = voices.sort((a, b) => score(b) - score(a));
+      const prev = voiceSelect.value;
+      voiceSelect.innerHTML = '<option value="">Auto Soft</option>';
+      availableVoices.forEach((v, i) => {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = v.name.replace(/Microsoft |Google /g, '').slice(0, 20);
+        voiceSelect.appendChild(opt);
+      });
+      if (prev && availableVoices[Number(prev)]) voiceSelect.value = prev;
+    }
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function formatPhraseWithSpelling(ch, phrase) {
+      if (!spellCheckbox.checked) return phrase;
+      if (ALPHABET.includes(ch)) {
+        const match = phrase.match(/for\s+([A-Za-z]+)/i);
+        if (match) {
+          const word = match[1];
+          const letters = word.toUpperCase().split('').join(', ');
+          return `${phrase}. ${letters}, ${word}`;
+        }
+      }
+      return phrase;
+    }
+
+    function speak(text) {
+      return speakAsync(text);
+    }
+
+    function speakAsync(text) {
+      return new Promise((resolve) => {
+        if (!state.voiceEnabled || !('speechSynthesis' in window) || !text) {
+          resolve();
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'en-US';
+          utter.rate = 0.84;
+          utter.pitch = 0.96;
+          utter.volume = 0.82;
+          if (voiceSelect.value !== '' && availableVoices[Number(voiceSelect.value)]) {
+            utter.voice = availableVoices[Number(voiceSelect.value)];
+          } else if (availableVoices[0]) {
+            utter.voice = availableVoices[0];
+          }
+          let finished = false;
+          const done = () => {
+            if (!finished) {
+              finished = true;
+              clearTimeout(safetyTimer);
+              resolve();
+            }
+          };
+          utter.onend = done;
+          utter.onerror = done;
+          // Generous safety fallback so spaced-out spelling never gets cut off early
+          const safetyTimer = setTimeout(done, Math.max(4500, text.length * 260));
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          resolve();
+        }
+      });
+    }
+
+    function drawStroke(x1, y1, x2, y2) {
+      paintCtx.save();
+      if (state.isEraser) {
+        paintCtx.globalCompositeOperation = 'destination-out';
+        paintCtx.strokeStyle = 'rgba(0,0,0,1)';
+      } else {
+        paintCtx.globalCompositeOperation = 'source-over';
+        paintCtx.strokeStyle = state.activeColor;
+      }
+      paintCtx.lineWidth = state.brushSize;
+      paintCtx.lineCap = 'round';
+      paintCtx.lineJoin = 'round';
+      paintCtx.beginPath();
+      paintCtx.moveTo(x1, y1);
+      paintCtx.lineTo(x2, y2);
+      paintCtx.stroke();
+      paintCtx.restore();
+
+      // Clip paint strictly inside letters when Lock Inside is active
+      if (!state.isEraser && state.lockInside && !state.uploadedImage) {
+        paintCtx.save();
+        paintCtx.globalCompositeOperation = 'destination-in';
+        paintCtx.drawImage(maskCanvas, 0, 0);
+        paintCtx.restore();
+      }
+    }
+
+    function launchEmojiReward(reg) {
+      const emoji = CHAR_EMOJIS[reg.ch];
+      if (!emoji) return;
+      const rect = paintCanvas.getBoundingClientRect();
+      const startX = rect.left + rect.width / 2;
+      const startY = rect.top + rect.height / 2;
+      const startSize = Math.floor(Math.min(rect.width, rect.height) * 0.65);
+
+      const targetX = rect.left + ((reg.x2 - 8) / paintCanvas.width) * rect.width;
+      const targetY = rect.top + ((reg.y1 + 12) / paintCanvas.height) * rect.height;
+      const targetSize = Math.max(42, Math.floor(rect.height * 0.14));
+
+      const el = document.createElement('div');
+      el.className = 'reward-emoji-anim';
+      el.textContent = emoji;
+      el.style.left = `${startX}px`;
+      el.style.top = `${startY}px`;
+      el.style.fontSize = `${startSize}px`;
+      document.body.appendChild(el);
+      mountedEmojis.push(el);
+
+      // Pause briefly at big center size, then fly to corner
+      setTimeout(() => {
+        el.style.left = `${targetX}px`;
+        el.style.top = `${targetY}px`;
+        el.style.fontSize = `${targetSize}px`;
+      }, 650);
+    }
+
+    function checkCompletionRewards() {
+      if (state.uploadedImage || !state.charRegions.length) return;
+      const maskData = maskCtx.getImageData(0, 0, maskCanvas.width, maskCanvas.height).data;
+      const paintData = paintCtx.getImageData(0, 0, paintCanvas.width, paintCanvas.height).data;
+      const w = maskCanvas.width;
+
+      for (const reg of state.charRegions) {
+        if (completedKeys.has(reg.key)) continue;
+        let totalMask = 0;
+        let filled = 0;
+        const xStart = Math.max(0, Math.floor(reg.x1));
+        const xEnd = Math.min(maskCanvas.width, Math.ceil(reg.x2));
+        const yStart = Math.max(0, Math.floor(reg.y1));
+        const yEnd = Math.min(maskCanvas.height, Math.ceil(reg.y2));
+
+        // Sample every 4th pixel for fast completion detection
+        for (let y = yStart; y < yEnd; y += 4) {
+          for (let x = xStart; x < xEnd; x += 4) {
+            const idx = (y * w + x) * 4 + 3;
+            if (maskData[idx] > 128) {
+              totalMask++;
+              if (paintData[idx] > 100) filled++;
+            }
+          }
+        }
+        if (totalMask > 20 && filled / totalMask >= completionThreshold) {
+          completedKeys.add(reg.key);
+          launchEmojiReward(reg);
+        }
+      }
+    }
+
+    function getCurrentLines() {
+      if (state.customTop || state.customBottom) {
+        const out = [];
+        if (state.customTop) out.push(state.customTop);
+        if (state.customBottom) out.push(state.customBottom);
+        return out;
+      }
+      const source = state.mode === 'ABC' ? ALPHABET : DIGITS;
+      const perPage = 3;
+      const start = (state.groupIndex * perPage) % source.length;
+      return [source.slice(start, start + perPage) || source.slice(0, perPage)];
+    }
+
+    function buildPalette() {
+      paletteSwatches.innerHTML = '';
+      const set = COLOR_SETS[state.colorSetIndex] || COLOR_SETS[0];
+      paletteSetLabel.textContent = `Set ${state.colorSetIndex + 1} / ${COLOR_SETS.length}`;
+      set.forEach((c) => {
+        const btn = document.createElement('button');
+        const isActive = !state.isEraser && state.activeColor === c.hex;
+        btn.className = `w-11 h-11 sm:w-14 sm:h-14 rounded-2xl transition transform active:scale-95 shrink-0 border-4 ${
+          isActive ? 'scale-110 border-slate-900 shadow-lg' : 'border-white shadow-md hover:scale-105'
+        }`;
+        btn.style.backgroundColor = c.hex;
+        btn.title = c.name;
+        btn.addEventListener('click', () => {
+          state.isEraser = false;
+          state.activeColor = c.hex;
+          state.activeColorName = c.name;
+          activeColorLabel.textContent = c.name;
+          cursorBristleFill.setAttribute('fill', c.hex);
+          eraserBtn.classList.remove('bg-amber-200', 'border-amber-400', 'text-amber-900');
+          buildPalette();
+          speak(`${c.name} color`);
+        });
+        paletteSwatches.appendChild(btn);
+      });
+    }
+
+    function stepGroup(dir) {
+      state.customTop = '';
+      state.customBottom = '';
+      topTextInput.value = '';
+      bottomTextInput.value = '';
+      state.uploadedImage = null;
+      clearOutlineBtn.classList.add('hidden');
+      const source = state.mode === 'ABC' ? ALPHABET : DIGITS;
+      const totalGroups = Math.ceil(source.length / 3);
+      state.groupIndex = (state.groupIndex + dir + totalGroups) % totalGroups;
+      resetCanvasState();
+    }
+
+    function resetCanvasState() {
+      announcedKeys.clear();
+      completedKeys.clear();
+      clearMountedEmojis();
+      paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+      renderLetterLayers();
+    }
+
+    function resizeCanvases(preservePaint = true) {
+      const rect = canvasCard.getBoundingClientRect();
+      const w = Math.max(100, Math.floor(rect.width));
+      const h = Math.max(100, Math.floor(rect.height));
+
+      let saved = null;
+      if (preservePaint && paintCanvas.width > 0 && paintCanvas.height > 0) {
+        saved = document.createElement('canvas');
+        saved.width = paintCanvas.width;
+        saved.height = paintCanvas.height;
+        saved.getContext('2d').drawImage(paintCanvas, 0, 0);
+      }
+
+      paintCanvas.width = w;
+      paintCanvas.height = h;
+      outlineCanvas.width = w;
+      outlineCanvas.height = h;
+      maskCanvas.width = w;
+      maskCanvas.height = h;
+
+      renderLetterLayers();
+      if (saved) {
+        paintCtx.drawImage(saved, 0, 0, w, h);
+      }
+    }
+
+    function renderLetterLayers() {
+      const w = outlineCanvas.width;
+      const h = outlineCanvas.height;
+      outlineCtx.clearRect(0, 0, w, h);
+      maskCtx.clearRect(0, 0, w, h);
+      state.charRegions = [];
+
+      if (state.uploadedImage) {
+        const img = state.uploadedImage;
+        const scale = Math.min((w * 0.85) / img.width, (h * 0.85) / img.height);
+        const dw = img.width * scale;
+        const dh = img.height * scale;
+        const dx = (w - dw) / 2;
+        const dy = (h - dh) / 2;
+
+        // Draw onto an offscreen canvas and convert faint/colored edges into solid dark outlines
+        const tmp = document.createElement('canvas');
+        tmp.width = w;
+        tmp.height = h;
+        const tctx = tmp.getContext('2d');
+        tctx.drawImage(img, dx, dy, dw, dh);
+        const imgData = tctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (a > 40 && lum < 235) {
+            d[i] = 24;
+            d[i + 1] = 24;
+            d[i + 2] = 27;
+            d[i + 3] = 255;
+          } else {
+            d[i + 3] = 0;
+          }
+        }
+        tctx.putImageData(imgData, 0, 0);
+        outlineCtx.drawImage(tmp, 0, 0);
+        return;
+      }
+
+      const lines = getCurrentLines();
+      const maxLen = Math.max(...lines.map((l) => l.length), 1);
+      const maxFontByW = (w * 0.86) / (maxLen * 0.78);
+      const maxFontByH = (h * 0.72) / lines.length;
+      const fontSize = Math.max(48, Math.floor(Math.min(maxFontByW, maxFontByH)));
+      const fontString = `700 ${fontSize}px "${state.font}", sans-serif`;
+
+      maskCtx.font = fontString;
+      maskCtx.textAlign = 'center';
+      maskCtx.textBaseline = 'middle';
+      maskCtx.fillStyle = '#000000';
+
+      outlineCtx.font = fontString;
+      outlineCtx.textAlign = 'center';
+      outlineCtx.textBaseline = 'middle';
+
+      const lineHeight = fontSize * 1.15;
+      const startY = h / 2 - ((lines.length - 1) * lineHeight) / 2;
+
+      lines.forEach((line, lineIdx) => {
+        const y = startY + lineIdx * lineHeight;
+        const charWidths = line.split('').map((ch) => outlineCtx.measureText(ch).width + fontSize * 0.12);
+        const totalWidth = charWidths.reduce((a, b) => a + b, 0);
+        let curX = w / 2 - totalWidth / 2;
+
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          const cw = charWidths[i];
+          const centerX = curX + cw / 2;
+
+          state.charRegions.push({
+            key: `${lineIdx}-${i}-${ch}`,
+            ch,
+            x1: curX,
+            y1: y - fontSize * 0.45,
+            x2: curX + cw,
+            y2: y + fontSize * 0.45
+          });
+
+          // Fill solid interior on hidden maskCanvas for Lock Inside & completion check
+          maskCtx.fillText(ch, centerX, y);
+
+          // Border style: stroke first, then punch out the interior cleanly so glyphs never look segmented
+          outlineCtx.save();
+          outlineCtx.strokeStyle = '#18181B';
+          outlineCtx.lineWidth = Math.max(6, Math.floor(fontSize * 0.045));
+          outlineCtx.lineJoin = 'round';
+          outlineCtx.lineCap = 'round';
+          if (state.borderStyle === 'dashed') {
+            outlineCtx.setLineDash([16, 12]);
+          } else if (state.borderStyle === 'dotted') {
+            outlineCtx.setLineDash([2, 14]);
+          } else {
+            outlineCtx.setLineDash([]);
+          }
+          outlineCtx.strokeText(ch, centerX, y);
+          // Erase the inside fill of the stroke so only the crisp outer border remains
+          outlineCtx.globalCompositeOperation = 'destination-out';
+          outlineCtx.fillStyle = '#000000';
+          outlineCtx.fillText(ch, centerX, y);
+          outlineCtx.restore();
+
+          curX += cw;
+        }
+      });
+    }
+
+    function getCanvasPoint(e) {
+      const rect = paintCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: ((clientX - rect.left) / rect.width) * paintCanvas.width,
+        y: ((clientY - rect.top) / rect.height) * paintCanvas.height,
+        screenX: clientX,
+        screenY: clientY
+      };
+    }
+
+    function checkFirstStrokeAnnouncement(x, y) {
+      if (state.isEraser || state.uploadedImage) return;
+      for (const reg of state.charRegions) {
+        if (!announcedKeys.has(reg.key) && x >= reg.x1 && x <= reg.x2 && y >= reg.y1 && y <= reg.y2) {
+          announcedKeys.add(reg.key);
+          const phrase = CHAR_PHRASES[reg.ch] || reg.ch;
+          speak(formatPhraseWithSpelling(reg.ch, phrase));
+          break;
+        }
+      }
+    }
+
+    // Pointer Events for Drawing
+    paintCanvas.addEventListener('pointerdown', (e) => {
+      if (isAutoPlaying) stopAutoPlay();
+      isDrawing = true;
+      const pt = getCanvasPoint(e);
+      lastX = pt.x;
+      lastY = pt.y;
+      checkFirstStrokeAnnouncement(pt.x, pt.y);
+      drawStroke(pt.x, pt.y, pt.x + 0.1, pt.y + 0.1);
+    });
+
+    paintCanvas.addEventListener('pointermove', (e) => {
+      const pt = getCanvasPoint(e);
+      brushCursor.style.transform = `translate(${pt.screenX - 4}px, ${pt.screenY - 68}px)`;
+      if (!isDrawing) return;
+      drawStroke(lastX, lastY, pt.x, pt.y);
+      checkFirstStrokeAnnouncement(pt.x, pt.y);
+      lastX = pt.x;
+      lastY = pt.y;
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (isDrawing) {
+        isDrawing = false;
+        checkCompletionRewards();
+      }
+    });
+
+    paintCanvas.addEventListener('pointerenter', () => {
+      canvasCard.classList.add('brush-cursor-active');
+      brushCursor.style.display = 'block';
+    });
+    paintCanvas.addEventListener('pointerleave', () => {
+      if (!isAutoPlaying) {
+        canvasCard.classList.remove('brush-cursor-active');
+        brushCursor.style.display = 'none';
+      }
+    });
+
+    // Auto Play Helpers
+    function selectColorByGlobalIndex(idx) {
+      const safeIdx = ((idx % ALL_COLORS.length) + ALL_COLORS.length) % ALL_COLORS.length;
+      const setIdx = Math.floor(safeIdx / 6);
+      const colorObj = ALL_COLORS[safeIdx];
+      state.colorSetIndex = setIdx;
+      state.isEraser = false;
+      state.activeColor = colorObj.hex;
+      state.activeColorName = colorObj.name;
+      activeColorLabel.textContent = colorObj.name;
+      cursorBristleFill.setAttribute('fill', colorObj.hex);
+      eraserBtn.classList.remove('bg-amber-200', 'border-amber-400', 'text-amber-900');
+      buildPalette();
+      return speakAsync(`${colorObj.name} color`);
+    }
+
+    function stopAutoPlay() {
+      isAutoPlaying = false;
+      clearTimeout(autoTimer);
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      autoPlayBtn.textContent = '▶ Auto';
+      autoPlayBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white border border-emerald-600 shadow-sm transition active:scale-95';
+      brushCursor.style.display = 'none';
+      canvasCard.classList.remove('brush-cursor-active');
+    }
+
+    async function runAutoStep(regionIdx) {
+      if (!isAutoPlaying) return;
+      if (state.uploadedImage) {
+        stopAutoPlay();
+        showToast('Clear uploaded SVG/PNG to use Auto mode');
+        return;
+      }
+
+      if (regionIdx >= state.charRegions.length) {
+        // Stop automatically once the final character (Z in ABC mode, 0 in 123 mode) is finished
+        const lastRegion = state.charRegions[state.charRegions.length - 1];
+        const isLastChar = lastRegion && (
+          (state.mode === 'ABC' && lastRegion.ch === 'Z') ||
+          (state.mode === '123' && lastRegion.ch === '0')
+        );
+        if (isLastChar) {
+          stopAutoPlay();
+          showToast(state.mode === 'ABC' ? 'Finished A to Z! 🎉' : 'Finished 1 to 0! 🎉');
+          return;
+        }
+
+        autoTimer = setTimeout(() => {
+          if (!isAutoPlaying) return;
+          stepGroup(1);
+          autoTimer = setTimeout(() => runAutoStep(0), 500);
+        }, 700);
+        return;
+      }
+
+      const reg = state.charRegions[regionIdx];
+      // Wait for color announcement to finish completely
+      await selectColorByGlobalIndex(autoColorIndex);
+      if (!isAutoPlaying) return;
+      autoColorIndex = (autoColorIndex + 1) % ALL_COLORS.length;
+
+      canvasCard.classList.add('brush-cursor-active');
+      brushCursor.style.display = 'block';
+
+      // Build a smooth, overlapping zig-zag sweep that covers the FULL height (including top curve)
+      // and only visits rows that actually have letter mask pixels so nothing is skipped.
+      const maskData = maskCtx.getImageData(0, 0, maskCanvas.width, maskCanvas.height).data;
+      const mw = maskCanvas.width;
+      const stepY = Math.max(12, Math.floor(state.brushSize * 0.48));
+      const yStart = Math.max(0, Math.floor(reg.y1 - 6));
+      const yEnd = Math.min(maskCanvas.height - 1, Math.ceil(reg.y2 + 6));
+      const xMin = Math.max(0, Math.floor(reg.x1 - 4));
+      const xMax = Math.min(maskCanvas.width - 1, Math.ceil(reg.x2 + 4));
+
+      const points = [];
+      let rowIdx = 0;
+      for (let y = yStart; y <= yEnd; y += stepY) {
+        let rowLeft = -1;
+        let rowRight = -1;
+        for (let x = xMin; x <= xMax; x += 2) {
+          if (maskData[(y * mw + x) * 4 + 3] > 100) {
+            if (rowLeft === -1) rowLeft = x;
+            rowRight = x;
+          }
+        }
+        if (rowLeft === -1) continue;
+        const startX = rowIdx % 2 === 0 ? rowLeft : rowRight;
+        const endX = rowIdx % 2 === 0 ? rowRight : rowLeft;
+        const segSteps = Math.max(4, Math.ceil(Math.abs(endX - startX) / 18));
+        for (let s = 0; s <= segSteps; s++) {
+          points.push({ x: startX + (s / segSteps) * (endX - startX), y });
+        }
+        rowIdx++;
+      }
+
+      // Start the letter announcement and wait until it completes before moving on
+      announcedKeys.add(reg.key);
+      const phrase = CHAR_PHRASES[reg.ch] || reg.ch;
+      const speechPromise = speakAsync(formatPhraseWithSpelling(reg.ch, phrase));
+
+      // Map speed slider (1..5) to delay ms between brush points
+      const stepDelays = { 1: 42, 2: 28, 3: 18, 4: 11, 5: 6 };
+      const stepDelay = stepDelays[autoSpeed] || 18;
+
+      function animateBrush() {
+        return new Promise((resolve) => {
+          let ptIdx = 0;
+          function tick() {
+            if (!isAutoPlaying) {
+              resolve();
+              return;
+            }
+            if (ptIdx >= points.length - 1) {
+              checkCompletionRewards();
+              resolve();
+              return;
+            }
+            const p1 = points[ptIdx];
+            const p2 = points[ptIdx + 1];
+            drawStroke(p1.x, p1.y, p2.x, p2.y);
+
+            const rect = paintCanvas.getBoundingClientRect();
+            const screenX = rect.left + (p2.x / paintCanvas.width) * rect.width;
+            const screenY = rect.top + (p2.y / paintCanvas.height) * rect.height;
+            brushCursor.style.transform = `translate(${screenX - 4}px, ${screenY - 68}px)`;
+
+            ptIdx++;
+            autoTimer = setTimeout(() => requestAnimationFrame(tick), stepDelay);
+          }
+          tick();
+        });
+      }
+
+      await Promise.all([animateBrush(), speechPromise]);
+      if (!isAutoPlaying) return;
+
+      autoTimer = setTimeout(() => runAutoStep(regionIdx + 1), 900);
+    }
+
+    autoPlayBtn.addEventListener('click', () => {
+      if (isAutoPlaying) {
+        stopAutoPlay();
+        showToast('Auto mode stopped');
+      } else {
+        isAutoPlaying = true;
+        autoPlayBtn.textContent = '⏸ Stop';
+        autoPlayBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-500 hover:bg-rose-600 text-white border border-rose-600 shadow-sm transition active:scale-95';
+        showToast('Auto coloring started!');
+        runAutoStep(0);
+      }
+    });
+
+    // Toolbar Listeners
+    prevGroupBtn.addEventListener('click', () => stepGroup(-1));
+    nextGroupBtn.addEventListener('click', () => stepGroup(1));
+    modeAbcBtn.addEventListener('click', () => {
+      state.mode = 'ABC';
+      state.groupIndex = 0;
+      modeAbcBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-amber-950 shadow-sm transition active:scale-95';
+      mode123Btn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-slate-600 hover:bg-amber-100 transition active:scale-95';
+      resetCanvasState();
+    });
+    mode123Btn.addEventListener('click', () => {
+      state.mode = '123';
+      state.groupIndex = 0;
+      mode123Btn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-amber-950 shadow-sm transition active:scale-95';
+      modeAbcBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-slate-600 hover:bg-amber-100 transition active:scale-95';
+      resetCanvasState();
+    });
+
+    applyTextBtn.addEventListener('click', () => {
+      state.customTop = topTextInput.value.trim().toUpperCase();
+      state.customBottom = bottomTextInput.value.trim().toUpperCase();
+      state.uploadedImage = null;
+      clearOutlineBtn.classList.add('hidden');
+      resetCanvasState();
+    });
+
+    fontSelect.addEventListener('change', (e) => {
+      state.font = e.target.value;
+      renderLetterLayers();
+    });
+    borderSelect.addEventListener('change', (e) => {
+      state.borderStyle = e.target.value;
+      renderLetterLayers();
+    });
+
+    uploadOutlineInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          state.uploadedImage = img;
+          clearOutlineBtn.classList.remove('hidden');
+          resetCanvasState();
+          showToast('Outline loaded!');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    clearOutlineBtn.addEventListener('click', () => {
+      state.uploadedImage = null;
+      uploadOutlineInput.value = '';
+      clearOutlineBtn.classList.add('hidden');
+      resetCanvasState();
+    });
+
+    brushSizeSlider.addEventListener('input', (e) => {
+      state.brushSize = Number(e.target.value);
+    });
+    eraserBtn.addEventListener('click', () => {
+      state.isEraser = !state.isEraser;
+      eraserBtn.classList.toggle('bg-amber-200', state.isEraser);
+      eraserBtn.classList.toggle('border-amber-400', state.isEraser);
+      eraserBtn.classList.toggle('text-amber-900', state.isEraser);
+      buildPalette();
+    });
+    lockLinesBtn.addEventListener('click', () => {
+      state.lockInside = !state.lockInside;
+      lockLinesBtn.textContent = state.lockInside ? '🔒 Inside' : '🔓 Free';
+      lockLinesBtn.classList.toggle('bg-indigo-50', state.lockInside);
+      lockLinesBtn.classList.toggle('text-indigo-700', state.lockInside);
+    });
+    voiceToggleBtn.addEventListener('click', () => {
+      state.voiceEnabled = !state.voiceEnabled;
+      voiceToggleBtn.textContent = state.voiceEnabled ? '🔊 Voice' : '🔇 Muted';
+      voiceToggleBtn.classList.toggle('bg-purple-500', state.voiceEnabled);
+      voiceToggleBtn.classList.toggle('bg-slate-400', !state.voiceEnabled);
+    });
+    clearBtn.addEventListener('click', () => {
+      stopAutoPlay();
+      resetCanvasState();
+      showToast('Canvas cleared!');
+    });
+
+    palettePrevBtn.addEventListener('click', () => {
+      state.colorSetIndex = (state.colorSetIndex - 1 + COLOR_SETS.length) % COLOR_SETS.length;
+      buildPalette();
+    });
+    paletteNextBtn.addEventListener('click', () => {
+      state.colorSetIndex = (state.colorSetIndex + 1) % COLOR_SETS.length;
+      buildPalette();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.key === 'ArrowLeft') stepGroup(-1);
+      if (e.key === 'ArrowRight') stepGroup(1);
+    });
+
+    // Settings Modal Logic
+    let draftPhrases = {};
+    let draftEmojis = {};
+
+    function renderSettingsTable() {
+      const filter = settingsFilterInput.value.trim().toLowerCase();
+      settingsTableBody.innerHTML = '';
+      const chars = (ALPHABET + DIGITS).split('');
+      chars.forEach((ch) => {
+        const phrase = draftPhrases[ch] || '';
+        const emoji = draftEmojis[ch] || '';
+        if (filter && !ch.toLowerCase().includes(filter) && !phrase.toLowerCase().includes(filter)) return;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-1.5 font-black text-slate-800">${ch}</td>
+          <td class="py-1.5 pr-2">
+            <input type="text" data-ch="${ch}" class="phrase-input w-full px-2 py-1 rounded-lg border border-slate-200 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400" value="${phrase}" />
+          </td>
+          <td class="py-1.5 text-center">
+            <input type="text" data-ch="${ch}" class="emoji-input w-14 text-center px-1 py-1 rounded-lg border border-slate-200 text-base focus:outline-none focus:ring-2 focus:ring-amber-400" value="${emoji}" />
+          </td>
+          <td class="py-1.5 text-center">
+            <button type="button" data-ch="${ch}" class="test-voice-btn px-2 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-800 text-xs font-bold">🔊</button>
+          </td>
+        `;
+        settingsTableBody.appendChild(tr);
+      });
+
+      settingsTableBody.querySelectorAll('.phrase-input').forEach(inp => {
+        inp.addEventListener('input', (e) => { draftPhrases[e.target.dataset.ch] = e.target.value; });
+      });
+      settingsTableBody.querySelectorAll('.emoji-input').forEach(inp => {
+        inp.addEventListener('input', (e) => { draftEmojis[e.target.dataset.ch] = e.target.value; });
+      });
+      settingsTableBody.querySelectorAll('.test-voice-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const ch = e.target.dataset.ch;
+          speak(formatPhraseWithSpelling(ch, draftPhrases[ch] || ch));
+        });
+      });
+    }
+
+    settingsBtn.addEventListener('click', () => {
+      draftPhrases = { ...CHAR_PHRASES };
+      draftEmojis = { ...CHAR_EMOJIS };
+      completionThresholdSlider.value = String(Math.round(completionThreshold * 100));
+      completionThresholdValue.textContent = `${completionThresholdSlider.value}%`;
+      autoSpeedSlider.value = String(autoSpeed);
+      autoSpeedValue.textContent = `${autoSpeed}x`;
+      settingsFilterInput.value = '';
+      renderSettingsTable();
+      settingsModal.classList.remove('hidden');
+    });
+
+    const closeModal = () => settingsModal.classList.add('hidden');
+    closeSettingsBtn.addEventListener('click', closeModal);
+    cancelSettingsBtn.addEventListener('click', closeModal);
+    settingsFilterInput.addEventListener('input', renderSettingsTable);
+    completionThresholdSlider.addEventListener('input', () => {
+      completionThresholdValue.textContent = `${completionThresholdSlider.value}%`;
+    });
+    autoSpeedSlider.addEventListener('input', () => {
+      autoSpeedValue.textContent = `${autoSpeedSlider.value}x`;
+    });
+    applyPresetBtn.addEventListener('click', () => {
+      const idx = Number(presetSetSelect.value) || 0;
+      const preset = WORD_PRESET_SETS[idx];
+      if (preset) {
+        draftPhrases = { ...draftPhrases, ...preset.phrases };
+        draftEmojis = { ...draftEmojis, ...preset.emojis };
+        renderSettingsTable();
+        showToast(`Loaded Preset Set ${idx + 1}`);
+      }
+    });
+    resetSettingsBtn.addEventListener('click', () => {
+      draftPhrases = { ...DEFAULT_CHAR_PHRASES };
+      draftEmojis = { ...DEFAULT_CHAR_EMOJIS };
+      completionThresholdSlider.value = '60';
+      completionThresholdValue.textContent = '60%';
+      autoSpeedSlider.value = '3';
+      autoSpeedValue.textContent = '3x';
+      renderSettingsTable();
+    });
+    saveSettingsBtn.addEventListener('click', () => {
+      CHAR_PHRASES = { ...draftPhrases };
+      CHAR_EMOJIS = { ...draftEmojis };
+      completionThreshold = Number(completionThresholdSlider.value) / 100;
+      autoSpeed = Number(autoSpeedSlider.value) || 3;
+      try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
+          phrases: CHAR_PHRASES,
+          emojis: CHAR_EMOJIS,
+          threshold: completionThreshold,
+          autoSpeed
+        }));
+      } catch (err) {
+        // Ignore storage errors
+      }
+      closeModal();
+      showToast('Settings saved!');
+    });
+
+    // Debounced Resize
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => resizeCanvases(true), 120);
+    });
+
+    window.onload = () => {
+      buildPalette();
+      resizeCanvases(false);
+    };
+  </script>
+</body>
+</html>

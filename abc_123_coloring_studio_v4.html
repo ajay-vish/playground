@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABC &amp; 123 Coloring Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&family=Comfortaa:wght@700&family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&family=Varela+Round&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="h-screen w-screen flex flex-col overflow-hidden text-slate-800">
+
+  <!-- Top Toolbar -->
+  <header id="studio-header" class="flex-shrink-0 bg-white/95 backdrop-blur border-b-2 border-amber-200 px-3 py-2 shadow-sm z-40">
+    <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-[1880px] mx-auto">
+
+      <!-- Mode & Group Navigation -->
+      <div class="flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-xl p-1">
+        <button id="prev-group-btn" title="Previous Group" class="px-2.5 py-1 rounded-lg text-sm font-black bg-white hover:bg-amber-100 text-amber-800 border border-amber-200 transition active:scale-95">&lt;</button>
+        <button id="mode-abc-btn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-amber-950 shadow-sm transition">ABC</button>
+        <button id="mode-123-btn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white hover:bg-amber-100 text-slate-700 transition">123</button>
+        <button id="next-group-btn" title="Next Group" class="px-2.5 py-1 rounded-lg text-sm font-black bg-white hover:bg-amber-100 text-amber-800 border border-amber-200 transition active:scale-95">&gt;</button>
+      </div>
+
+      <!-- Custom Top / Bottom Text -->
+      <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl p-1">
+        <input id="custom-top-input" type="text" maxlength="8" placeholder="Top" class="w-16 sm:w-20 px-2 py-1 text-xs font-bold rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300 uppercase text-center" />
+        <input id="custom-bottom-input" type="text" maxlength="8" placeholder="Bottom" class="w-16 sm:w-20 px-2 py-1 text-xs font-bold rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300 uppercase text-center" />
+        <button id="apply-custom-btn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-sky-500 hover:bg-sky-600 text-white transition active:scale-95">Apply</button>
+      </div>
+
+      <!-- Font & Border Selectors -->
+      <select id="font-select" title="Choose Font" class="px-2 py-1.5 rounded-xl text-xs font-extrabold bg-white border border-slate-200 text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-300">
+        <option value="Nunito">Nunito</option>
+        <option value="Fredoka">Fredoka</option>
+        <option value="Bubblegum Sans">Bubblegum</option>
+        <option value="Comfortaa">Comfortaa</option>
+        <option value="Varela Round">Varela</option>
+      </select>
+
+      <select id="border-select" title="Choose Border Style" class="px-2 py-1.5 rounded-xl text-xs font-extrabold bg-white border border-slate-200 text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-300">
+        <option value="solid">Solid</option>
+        <option value="dashed">Dashed</option>
+        <option value="dotted">Dotted</option>
+      </select>
+
+      <select id="bg-theme-select" title="Choose Background Theme" class="px-2 py-1.5 rounded-xl text-xs font-extrabold bg-white border border-slate-200 text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-300">
+        <option value="sunny">☀️ Sunny</option>
+        <option value="sky">☁️ Sky</option>
+        <option value="berry">🍓 Berry</option>
+        <option value="mint">🌿 Mint</option>
+        <option value="peach">🍑 Peach</option>
+        <option value="lavender">🪻 Lavender</option>
+        <option value="ocean">🌊 Ocean</option>
+        <option value="buttercup">🌼 Buttercup</option>
+      </select>
+
+      <button id="randomize-btn" title="Randomize Background, Pattern, Border, Voice & Colors" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 shadow-sm transition active:scale-95">
+        🎲 Mix
+      </button>
+
+      <!-- SVG/PNG Upload -->
+      <div class="flex items-center gap-1">
+        <label for="upload-outline-input" class="cursor-pointer px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition active:scale-95">
+          📂 SVG/PNG
+        </label>
+        <input id="upload-outline-input" type="file" accept=".svg,.png,.jpg,.jpeg,image/*" class="hidden" />
+        <button id="clear-outline-btn" title="Remove Uploaded Outline" class="hidden px-2 py-1.5 rounded-xl text-xs font-black bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-200">✕</button>
+      </div>
+
+      <!-- Auto Play & Record Video -->
+      <button id="auto-play-btn" title="Auto-Color Letters & Numbers Hands-Free" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white border border-emerald-600 shadow-sm transition active:scale-95">
+        ▶ Auto
+      </button>
+      <button id="record-video-btn" title="Record screen & audio while Auto-Coloring, then auto-download video" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-red-500 hover:bg-red-600 text-white border border-red-600 shadow-sm transition active:scale-95">
+        🎬 Record Video
+      </button>
+
+      <!-- Voice Toggle, Picker & Spell Checkbox -->
+      <div class="flex items-center gap-1.5 bg-purple-50 border border-purple-200 rounded-xl px-2 py-1">
+        <button id="voice-toggle-btn" class="text-xs font-extrabold text-purple-800 whitespace-nowrap">🔊 Voice</button>
+        <select id="voice-select" title="Choose Soft Voice" class="max-w-[115px] text-[11px] font-bold bg-white border border-purple-200 rounded-lg px-1.5 py-0.5 text-slate-700 focus:outline-none">
+          <option value="">Auto Soft</option>
+        </select>
+        <label class="flex items-center gap-1 text-[11px] font-extrabold text-purple-900 cursor-pointer whitespace-nowrap">
+          <input id="spell-checkbox" type="checkbox" class="accent-purple-600 w-3.5 h-3.5" checked />
+          Spell
+        </label>
+      </div>
+
+      <!-- Brush Size, Lock Lines, Eraser, Clear, Settings -->
+      <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
+        <span class="text-[11px] font-extrabold text-slate-500">Size</span>
+        <input id="brush-size-slider" type="range" min="18" max="90" value="52" class="w-16 accent-sky-500" />
+      </div>
+
+      <button id="lock-lines-btn" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-violet-100 text-violet-800 border border-violet-300 transition active:scale-95">
+        🔒 Inside
+      </button>
+      <button id="eraser-btn" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-white hover:bg-amber-100 text-slate-700 border border-slate-200 transition active:scale-95">
+        🧹 Eraser
+      </button>
+      <button id="clear-btn" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition active:scale-95">
+        🗑 Clear
+      </button>
+      <button id="settings-btn" title="Settings & Word Presets" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-white shadow-sm transition active:scale-95">
+        ⚙️ Settings
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Canvas Workspace -->
+  <main class="flex-1 min-h-0 p-2 sm:p-4 flex items-center justify-center">
+    <div id="canvas-card" class="relative w-full h-full max-w-[1680px] rounded-3xl bg-white shadow-xl border-4 border-amber-200 overflow-hidden">
+      <div id="canvas-stack" class="canvas-stack">
+        <canvas id="paint-canvas"></canvas>
+        <canvas id="outline-canvas" class="pointer-events-none"></canvas>
+        <div id="spelling-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+        <div id="emoji-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom Color Palette (6 swatches per set, 5 sets = 30 colors) -->
+  <footer id="studio-footer" class="flex-shrink-0 bg-white/95 backdrop-blur border-t-2 border-amber-200 px-3 py-2.5 shadow-inner z-40">
+    <div class="flex items-center justify-center gap-2 sm:gap-3 max-w-[900px] mx-auto">
+      <button id="palette-prev-btn" title="Previous 6 Colors" class="w-10 h-10 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 font-black text-xl flex items-center justify-center border border-amber-300 transition active:scale-95">‹</button>
+      <div id="palette-swatches" class="flex items-center justify-center gap-2 sm:gap-3"></div>
+      <button id="palette-next-btn" title="Next 6 Colors" class="w-10 h-10 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 font-black text-xl flex items-center justify-center border border-amber-300 transition active:scale-95">›</button>
+      <div class="hidden sm:flex flex-col items-start pl-2 border-l border-slate-200 min-w-[90px]">
+        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Color</span>
+        <span id="active-color-label" class="text-xs font-extrabold text-slate-800">Red</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Big Cartoon Paintbrush Cursor -->
+  <svg id="brush-cursor" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M54 6C57.5 9.5 57.5 15 54 18.5L26 46.5L17.5 38L45.5 10C49 6.5 50.5 2.5 54 6Z" fill="#D97706" stroke="#78350F" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M26 46.5L17.5 38L12 43.5L20.5 52L26 46.5Z" fill="#94A3B8" stroke="#334155" stroke-width="2.5" stroke-linejoin="round"/>
+    <path id="cursor-bristle-fill" d="M20.5 52L12 43.5C6.5 46 3 52 5 59C12 61 18 57.5 20.5 52Z" fill="#EF4444" stroke="#1E293B" stroke-width="2.8" stroke-linejoin="round"/>
+  </svg>
+
+  <!-- Toast Notification -->
+  <div id="toast-msg" class="px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-extrabold shadow-lg"></div>
+
+  <!-- Floating Recording Status Pill (Top-Right Corner) -->
+  <div id="rec-status-pill" class="hidden fixed top-16 right-4 z-50 px-4 py-1.5 rounded-full bg-slate-900/90 text-white text-xs font-extrabold shadow-lg flex items-center gap-2 border border-red-400">
+    <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
+    <span id="rec-status-text">REC 00:00 / ~03:00</span>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border-2 border-amber-200 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-amber-100 bg-amber-50 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-black text-slate-800">⚙️ Letter &amp; Number Settings</h2>
+          <p class="text-xs font-bold text-slate-500">Customize presets, announcements, emojis, auto brush speed &amp; border tracing.</p>
+        </div>
+        <button id="close-settings-btn" class="w-8 h-8 rounded-full bg-white hover:bg-rose-100 text-slate-700 font-black border border-slate-200">✕</button>
+      </div>
+
+      <!-- Controls Row -->
+      <div class="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center gap-4 bg-white">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-extrabold text-slate-700">Word Preset:</span>
+          <select id="word-preset-select" class="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-amber-50 border border-amber-200 text-amber-900">
+            <option value="">Custom / Current</option>
+            <option value="0">Set 1: Apple, Ball, Cat</option>
+            <option value="1">Set 2: Ant, Bus, Car</option>
+            <option value="2">Set 3: Airplane, Bear, Cake</option>
+            <option value="3">Set 4: Arm, Banana, Crown</option>
+            <option value="4">Set 5: Arrow, Bee, Duck</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-extrabold text-slate-700">Emoji Pop-up Threshold:</span>
+          <input id="completion-threshold-slider" type="range" min="30" max="95" step="5" value="60" class="w-24 accent-emerald-500" />
+          <span id="completion-threshold-value" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">60%</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-extrabold text-slate-700">Auto Brush Speed:</span>
+          <input id="auto-speed-slider" type="range" min="1" max="5" step="1" value="3" class="w-24 accent-sky-500" />
+          <span id="auto-speed-value" class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold">3x</span>
+        </div>
+
+        <label class="flex items-center gap-1.5 text-xs font-extrabold text-slate-700 cursor-pointer">
+          <input id="trace-first-checkbox" type="checkbox" class="accent-violet-600 w-4 h-4" checked />
+          Trace Border First
+        </label>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-extrabold text-slate-700">Canvas Pattern:</span>
+          <select id="bg-pattern-select" class="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-slate-50 border border-slate-200 text-slate-700">
+            <option value="none">Clean Paper</option>
+            <option value="dots">Polka Dots</option>
+            <option value="stars">Soft Stars</option>
+            <option value="waves">Gentle Waves</option>
+            <option value="grid">Notebook Grid</option>
+            <option value="stripes">Diagonal Stripes</option>
+            <option value="confetti">Pastel Confetti</option>
+          </select>
+        </div>
+
+        <label class="flex items-center gap-1.5 text-xs font-extrabold text-slate-700 cursor-pointer">
+          <input id="shuffle-colors-checkbox" type="checkbox" class="accent-amber-500 w-4 h-4" />
+          Shuffle Paint Colors
+        </label>
+      </div>
+
+      <!-- Filter -->
+      <div class="px-5 py-2 border-b border-slate-100 bg-slate-50">
+        <input id="settings-filter-input" type="text" placeholder="Filter (e.g. A, 1, Apple)..." class="w-full px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300" />
+      </div>
+
+      <!-- Scrollable Table -->
+      <div class="flex-1 overflow-y-auto px-5 py-2">
+        <table class="w-full text-left border-collapse">
+          <thead class="sticky top-0 bg-white z-10 border-b border-slate-200">
+            <tr class="text-[11px] font-black uppercase text-slate-400">
+              <th class="py-2 w-12">Char</th>
+              <th class="py-2">Announcement Phrase</th>
+              <th class="py-2 w-20 text-center">Emoji</th>
+              <th class="py-2 w-16 text-center">Test</th>
+            </tr>
+          </thead>
+          <tbody id="settings-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+        </table>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+        <button id="reset-settings-btn" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200">Reset Defaults</button>
+        <div class="flex items-center gap-2">
+          <button id="cancel-settings-btn" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200">Cancel</button>
+          <button id="save-settings-btn" class="px-4 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
