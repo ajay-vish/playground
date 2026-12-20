@@ -1,0 +1,100 @@
+{
+  "id": "vegetables",
+  "title": "Healthy Veggies!",
+  "subtitle": "Crunchy Rainbow Garden Friends",
+  "badge": "VEGGIES",
+  "theme": "meadow",
+  "defaultTemplate": "spell",
+  "icon": "🥕",
+  "accentColor": "#16a34a",
+  "items": [
+    {
+      "name": "Carrot",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Carrot/3D/carrot_3d.png",
+      "emoji": "🥕",
+      "category": "vegetable",
+      "sound": "Crunch!",
+      "food": "Crunchy & Sweet",
+      "habitat": "Underground Soil",
+      "color": "#f97316",
+      "fact": "Carrots grow underground and help keep your eyes bright and healthy!"
+    },
+    {
+      "name": "Broccoli",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Broccoli/3D/broccoli_3d.png",
+      "emoji": "🥦",
+      "category": "vegetable",
+      "sound": "Mini tree!",
+      "food": "Green & Strong",
+      "habitat": "Sunny Garden",
+      "color": "#16a34a",
+      "fact": "Broccoli looks just like adorable miniature green trees on your plate!"
+    },
+    {
+      "name": "Corn",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Ear%20of%20corn/3D/ear_of_corn_3d.png",
+      "emoji": "🌽",
+      "category": "vegetable",
+      "sound": "Pop!",
+      "food": "Golden & Sweet",
+      "habitat": "Tall Cornstalk",
+      "color": "#eab308",
+      "fact": "Every single corn cob has hundreds of golden kernels that can pop into popcorn!"
+    },
+    {
+      "name": "Tomato",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Tomato/3D/tomato_3d.png",
+      "emoji": "🍅",
+      "category": "vegetable",
+      "sound": "Squish!",
+      "food": "Red & Juicy",
+      "habitat": "Garden Vine",
+      "color": "#ef4444",
+      "fact": "Fun secret: scientists actually call tomatoes a fruit because they have seeds inside!"
+    },
+    {
+      "name": "Cucumber",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Cucumber/3D/cucumber_3d.png",
+      "emoji": "🥒",
+      "category": "vegetable",
+      "sound": "Crisp!",
+      "food": "Cool & Fresh",
+      "habitat": "Garden Vine",
+      "color": "#10b981",
+      "fact": "Cucumbers are super cool and juicy—almost as watery as watermelon!"
+    },
+    {
+      "name": "Pumpkin",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Jack-o-lantern/3D/jack-o-lantern_3d.png",
+      "emoji": "🎃",
+      "category": "vegetable",
+      "sound": "Bouncy!",
+      "food": "Big & Orange",
+      "habitat": "Pumpkin Patch",
+      "color": "#ea580c",
+      "fact": "Pumpkins grow big and round on creeping vines right across the sunny ground!"
+    },
+    {
+      "name": "Potato",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Potato/3D/potato_3d.png",
+      "emoji": "🥔",
+      "category": "vegetable",
+      "sound": "Yum!",
+      "food": "Warm & Cozy",
+      "habitat": "Underground",
+      "color": "#a16207",
+      "fact": "Potatoes grow buried under the soil and make yummy mashed potatoes and fries!"
+    },
+    {
+      "name": "Bell Pepper",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Bell%20pepper/3D/bell_pepper_3d.png",
+      "emoji": "🫑",
+      "category": "vegetable",
+      "sound": "Snap!",
+      "food": "Sweet & Colorful",
+      "habitat": "Sunny Garden",
+      "color": "#22c55e",
+      "fact": "Bell peppers come in bright green, yellow, orange, and red rainbow colors!"
+    }
+  ]
+}

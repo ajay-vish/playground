@@ -1,0 +1,108 @@
+{
+  "id": "omnivores",
+  "title": "Omnivorous Animals",
+  "subtitle": "They Eat BOTH Plants & Meat!",
+  "badge": "OMNIVORES",
+  "theme": "meadow",
+  "defaultTemplate": "showcase",
+  "icon": "🍽️",
+  "accentColor": "#8b5cf6",
+  "items": [
+    {
+      "name": "Bear",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Bear/3D/bear_3d.png",
+      "emoji": "🐻",
+      "category": "animal",
+      "diet": "omnivore",
+      "sound": "Grr-yum!",
+      "food": "Berries, Honey & Fish",
+      "habitat": "Mountains & Woods",
+      "color": "#8b5cf6",
+      "fact": "Bears love sweet forest berries and honey just as much as fresh river fish!"
+    },
+    {
+      "name": "Monkey",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Monkey/3D/monkey_3d.png",
+      "emoji": "🐒",
+      "category": "animal",
+      "diet": "omnivore",
+      "sound": "Ooh-ooh!",
+      "food": "Fruits, Nuts & Bugs",
+      "habitat": "Rainforest",
+      "color": "#9333ea",
+      "fact": "Playful monkeys swing through trees snacking on bananas, seeds, and little bugs!"
+    },
+    {
+      "name": "Pig",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Pig/3D/pig_3d.png",
+      "emoji": "🐷",
+      "category": "animal",
+      "diet": "omnivore",
+      "sound": "Oink!",
+      "food": "Veggies, Roots & More",
+      "habitat": "Farm",
+      "color": "#ec4899",
+      "fact": "Pigs are super smart farm animals with great noses for sniffing out treats!"
+    },
+    {
+      "name": "Dog",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Dog/3D/dog_3d.png",
+      "emoji": "🐶",
+      "category": "animal",
+      "diet": "omnivore",
+      "sound": "Woof!",
+      "food": "Meat, Rice & Veggies",
+      "habitat": "Home",
+      "color": "#6366f1",
+      "fact": "Friendly dogs love playing fetch and eating tasty balanced meals!"
+    },
+    {
+      "name": "Raccoon",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Raccoon/3D/raccoon_3d.png",
+      "emoji": "🦝",
+      "category": "animal",
+      "diet": "omnivore",
+      "sound": "Chitter!",
+      "food": "Berries, Corn & Bugs",
+      "habitat": "Forest",
+      "color": "#64748b",
+      "fact": "Raccoons have nimble little paws that feel like tiny hands!"
+    },
+    {
+      "name": "Hedgehog",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Hedgehog/3D/hedgehog_3d.png",
+      "emoji": "🦔",
+      "category": "animal",
+      "diet": "omnivore",
+      "sound": "Snuffle!",
+      "food": "Fruit & Tiny Insects",
+      "habitat": "Gardens",
+      "color": "#7c3aed",
+      "fact": "Hedgehogs curl into a cozy spiky ball when they want to stay safe!"
+    },
+    {
+      "name": "Chicken",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Chicken/3D/chicken_3d.png",
+      "emoji": "🐔",
+      "category": "animal",
+      "diet": "omnivore",
+      "sound": "Cluck-cluck!",
+      "food": "Seeds, Corn & Bugs",
+      "habitat": "Barnyard",
+      "color": "#a855f7",
+      "fact": "Chickens scratch happily in the dirt to find seeds and tiny garden bugs!"
+    },
+    {
+      "name": "Duck",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Duck/3D/duck_3d.png",
+      "emoji": "🦆",
+      "category": "animal",
+      "diet": "omnivore",
+      "sound": "Quack!",
+      "food": "Plants & Pond Bugs",
+      "habitat": "Ponds",
+      "color": "#0ea5e9",
+      "fact": "Ducks have waterproof feathers so water rolls right off their backs!"
+    }
+  ]
+}

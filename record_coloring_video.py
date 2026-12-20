@@ -16,7 +16,9 @@ import array
 import asyncio
 import base64
 import ctypes
+import json
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -39,6 +41,8 @@ if hasattr(sys.stderr, "reconfigure"):
 
 DEFAULT_HTML = Path(__file__).resolve().parent / "abc_123_coloring_studio_v4.html"
 DEFAULT_OUT_DIR = Path(__file__).resolve().parent / "videos"
+DEFAULT_MUSIC_DIR = Path(__file__).resolve().parent / "music"
+AUDIO_EXTS = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac"}
 
 BG_THEME_IDS = ["sunny", "sky", "berry", "mint", "peach", "lavender", "ocean", "buttercup"]
 BG_PATTERN_IDS = ["none", "dots", "grid", "stripes", "stars", "waves", "confetti"]
@@ -496,6 +500,148 @@ def mix_clips_to_wav(
         wf.writeframes(out_pcm.tobytes())
 
 
+def list_music_tracks(music_dir: Path | None = None) -> list[Path]:
+    folder = (music_dir or DEFAULT_MUSIC_DIR).resolve()
+    if not folder.exists() or not folder.is_dir():
+        return []
+    return sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in AUDIO_EXTS)
+
+
+def pick_bgm_track(
+    bgm: str | Path | None,
+    bgm_dir: Path | None = None,
+    rng: random.Random | None = None,
+) -> Path | None:
+    if bgm is None:
+        return None
+    raw = str(bgm).strip()
+    if not raw or raw.lower() in ("none", "off", "false", "0"):
+        return None
+    if raw.lower() in ("auto", "random"):
+        tracks = list_music_tracks(bgm_dir)
+        if not tracks:
+            return None
+        return (rng or random).choice(tracks)
+    p = Path(raw)
+    if not p.is_absolute():
+        candidate_dir = (bgm_dir or DEFAULT_MUSIC_DIR).resolve() / p
+        if candidate_dir.exists():
+            return candidate_dir
+        p = p.resolve()
+    if not p.exists():
+        raise FileNotFoundError(f"BGM track not found: {bgm}")
+    return p
+
+
+def get_audio_duration_s(ffmpeg_exe: str, audio_path: Path) -> float:
+    probe = subprocess.run([ffmpeg_exe, "-i", str(audio_path)], capture_output=True, text=True)
+    m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", probe.stderr)
+    if not m:
+        return 0.0
+    h, mn, s = int(m.group(1)), int(m.group(2)), float(m.group(3))
+    return h * 3600.0 + mn * 60.0 + s
+
+
+def _measure_loudness(ffmpeg_exe: str, input_args: list[str], extra_filter: str = "", target_i: float = -16.0, target_tp: float = -1.5, target_lra: float = 11.0) -> dict[str, str] | None:
+    chain = f"{extra_filter}," if extra_filter else ""
+    chain += f"loudnorm=I={target_i}:TP={target_tp}:LRA={target_lra}:print_format=json"
+    res = subprocess.run(
+        [ffmpeg_exe, "-hide_banner", *input_args, "-af", chain, "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+    )
+    m = re.search(r"\{\s*\"input_i\".*?\}", res.stderr, re.DOTALL)
+    if not m:
+        return None
+    try:
+        data = json.loads(m.group(0))
+    except Exception:
+        return None
+    if data.get("input_i") in (None, "-inf", "inf"):
+        return None
+    return data
+
+
+def _build_loudnorm_filter(stats: dict[str, str] | None, target_i: float = -16.0, target_tp: float = -1.5, target_lra: float = 11.0) -> str:
+    if not stats:
+        return f"loudnorm=I={target_i}:TP={target_tp}:LRA={target_lra}"
+    return (
+        f"loudnorm=I={target_i}:TP={target_tp}:LRA={target_lra}"
+        f":measured_I={stats['input_i']}"
+        f":measured_TP={stats['input_tp']}"
+        f":measured_LRA={stats['input_lra']}"
+        f":measured_thresh={stats['input_thresh']}"
+        f":offset={stats['target_offset']}"
+        f":linear=true"
+    )
+
+
+def mix_voice_and_bgm(
+    ffmpeg_exe: str,
+    voice_wav: Path,
+    bgm_path: Path,
+    total_duration_s: float,
+    out_wav: Path,
+    bgm_volume_db: float = -19.0,
+    ducking: bool = True,
+    fade_in_s: float = 0.6,
+    fade_out_s: float = 1.2,
+    bgm_offset_s: float = 0.0,
+) -> Path:
+    """Loudness-normalizes both voice and BGM, places BGM at a cozy low level with optional sidechain ducking."""
+    dur = max(0.5, float(total_duration_s))
+    bgm_input_args = ["-stream_loop", "-1", "-ss", f"{max(0.0, bgm_offset_s):.2f}", "-t", f"{dur:.3f}", "-i", str(bgm_path)]
+
+    voice_stats = _measure_loudness(ffmpeg_exe, ["-i", str(voice_wav)], extra_filter="highpass=f=90", target_i=-16.0, target_tp=-1.5, target_lra=11.0)
+    bgm_stats = _measure_loudness(ffmpeg_exe, bgm_input_args, target_i=-16.0, target_tp=-1.5, target_lra=11.0)
+
+    v_ln = _build_loudnorm_filter(voice_stats, target_i=-16.0, target_tp=-1.5, target_lra=11.0)
+    b_ln = _build_loudnorm_filter(bgm_stats, target_i=-16.0, target_tp=-1.5, target_lra=11.0)
+
+    fade_in = min(fade_in_s, dur * 0.25)
+    fade_out = min(fade_out_s, dur * 0.35)
+    fade_out_start = max(0.0, dur - fade_out)
+
+    # Voice: crisp normalized stereo speech. BGM: normalized to same baseline then attenuated to cozy bed.
+    # Sidechain ducking softly dips BGM ~3-5 dB while a letter/word is being spoken.
+    if ducking:
+        filter_complex = (
+            f"[0:a]aresample=48000,aformat=channel_layouts=stereo,highpass=f=90,{v_ln},asplit=2[v_main][v_sc];"
+            f"[1:a]aresample=48000,aformat=channel_layouts=stereo,{b_ln},"
+            f"volume={bgm_volume_db:.1f}dB,"
+            f"afade=t=in:st=0:d={fade_in:.2f},afade=t=out:st={fade_out_start:.2f}:d={fade_out:.2f}[bgm_bed];"
+            f"[bgm_bed][v_sc]sidechaincompress=threshold=0.025:ratio=4:attack=35:release=380:level_sc=1[bgm_duck];"
+            f"[v_main][bgm_duck]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,"
+            f"alimiter=limit=0.95[out]"
+        )
+    else:
+        filter_complex = (
+            f"[0:a]aresample=48000,aformat=channel_layouts=stereo,highpass=f=90,{v_ln}[v_main];"
+            f"[1:a]aresample=48000,aformat=channel_layouts=stereo,{b_ln},"
+            f"volume={bgm_volume_db:.1f}dB,"
+            f"afade=t=in:st=0:d={fade_in:.2f},afade=t=out:st={fade_out_start:.2f}:d={fade_out:.2f}[bgm_bed];"
+            f"[v_main][bgm_bed]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,"
+            f"alimiter=limit=0.95[out]"
+        )
+
+    cmd = [
+        ffmpeg_exe,
+        "-y",
+        "-i", str(voice_wav),
+        *bgm_input_args,
+        "-filter_complex", filter_complex,
+        "-map", "[out]",
+        "-ar", "48000",
+        "-ac", "2",
+        "-c:a", "pcm_s16le",
+        str(out_wav),
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        raise RuntimeError(f"BGM mixing failed:\n{res.stderr[-1200:]}")
+    return out_wav
+
+
 def detect_browser_channel() -> str:
     """Prefer installed Edge or Chrome on Windows."""
     for candidate in ("msedge", "chrome"):
@@ -532,6 +678,13 @@ def record_coloring_video(
     num_start: int | None = None,
     num_end: int | None = None,
     single_after: int | None = None,
+    items: list[str] | str | None = None,
+    announce_color: bool = True,
+    bgm: str | Path | None = None,
+    bgm_dir: Path | None = None,
+    bgm_volume_db: float = -19.0,
+    bgm_ducking: bool = True,
+    bgm_offset_s: float | None = None,
     width: int = 1920,
     height: int = 1080,
     fps: int = 30,
@@ -591,6 +744,16 @@ def record_coloring_video(
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+    chosen_bgm = pick_bgm_track(bgm, bgm_dir=bgm_dir, rng=rng)
+    resolved_bgm_offset = 0.0
+    if chosen_bgm is not None:
+        if bgm_offset_s is not None:
+            resolved_bgm_offset = max(0.0, float(bgm_offset_s))
+        elif randomize:
+            track_dur = get_audio_duration_s(ffmpeg_exe, chosen_bgm)
+            if track_dur > 45.0:
+                resolved_bgm_offset = round(rng.uniform(0.0, track_dur - 35.0), 2)
+
     tmp_dir = Path(tempfile.mkdtemp(prefix="abc_rec_"))
     frames_dir = tmp_dir / "frames"
     audio_dir = tmp_dir / "audio"
@@ -700,9 +863,12 @@ def record_coloring_video(
 
             cdp.on("Page.screencastFrame", on_frame)
 
+            aspect_label = "9:16" if height > width else "16:9"
+            bgm_label = f"{chosen_bgm.name} ({bgm_volume_db:+.1f}dB{' ducked' if bgm_ducking else ''})" if chosen_bgm else "none"
             print(
-                f"[1/4] Opening {html_path.name} ({width}x{height} 16:9 | "
-                f"voice={chosen_voice}, bg={bg_theme or 'sunny'}/{bg_pattern or 'none'}, border={border or 'solid'})..."
+                f"[1/4] Opening {html_path.name} ({width}x{height} {aspect_label} | "
+                f"voice={chosen_voice}, bg={bg_theme or 'sunny'}/{bg_pattern or 'none'}, "
+                f"border={border or 'solid'}, color_voice={'on' if announce_color else 'off'}, bgm={bgm_label})..."
             )
             page.goto(html_path.as_uri(), wait_until="networkidle")
             page.evaluate("() => document.fonts ? document.fonts.ready : Promise.resolve()")
@@ -757,8 +923,8 @@ def record_coloring_video(
                 page.click("#save-settings-btn")
                 page.wait_for_timeout(200)
 
-            if batch_size is not None or num_start is not None or num_end is not None or single_after is not None:
-                props: dict[str, int] = {}
+            if batch_size is not None or num_start is not None or num_end is not None or single_after is not None or items is not None or not announce_color:
+                props: dict = {"announceColor": bool(announce_color)}
                 if batch_size is not None:
                     props["batchSize"] = int(batch_size)
                 if num_start is not None:
@@ -767,6 +933,8 @@ def record_coloring_video(
                     props["numEnd"] = int(num_end)
                 if single_after is not None:
                     props["singleAfter"] = int(single_after)
+                if items is not None:
+                    props["items"] = items
                 page.evaluate("(p) => { if (typeof configureStudio === 'function') configureStudio(p); }", props)
                 page.wait_for_timeout(150)
 
@@ -783,7 +951,7 @@ def record_coloring_video(
             # Pre-synthesize TTS phrases before screencast starts so recording never stalls on network/TTS
             planned_phrases = page.evaluate(
                 """(args) => {
-                    const [modes, cap] = args;
+                    const [modes, cap, includeColor] = args;
                     const out = [];
                     const prevMode = state.mode;
                     let itemCount = 0;
@@ -792,8 +960,10 @@ def record_coloring_video(
                         for (const grp of getSequenceGroups()) {
                             for (const tok of grp) {
                                 if (cap && itemCount >= cap) break;
-                                const cIdx = autoColorOrder[itemCount % autoColorOrder.length] ?? (itemCount % ALL_COLORS.length);
-                                out.push(`${ALL_COLORS[cIdx].name} color`);
+                                if (includeColor) {
+                                    const cIdx = autoColorOrder[itemCount % autoColorOrder.length] ?? (itemCount % ALL_COLORS.length);
+                                    out.push(`${ALL_COLORS[cIdx].name} color`);
+                                }
                                 out.push(formatPhraseWithSpelling(tok, getItemPhrase(tok)));
                                 itemCount++;
                             }
@@ -804,7 +974,7 @@ def record_coloring_video(
                     state.mode = prevMode;
                     return Array.from(new Set(out));
                 }""",
-                [modes_to_run, 6 if (max_seconds is not None and max_seconds <= 25) else 0],
+                [modes_to_run, 6 if (max_seconds is not None and max_seconds <= 25) else 0, bool(announce_color)],
             )
             if planned_phrases:
                 print(f"[prewarm] Synthesizing {len(planned_phrases)} voice clips...")
@@ -895,10 +1065,29 @@ def record_coloring_video(
             f"[3/4] Captured {len(frames)} frames ({total_duration_s:.1f}s) and "
             f"{len([c for c in clips_order if c.start_ts is not None])} voice clips. Mixing audio..."
         )
-        mixed_wav = tmp_dir / "mixed_audio.wav"
-        mix_clips_to_wav(clips_order, video_start_ts, total_duration_s, mixed_wav)
+        voice_wav = tmp_dir / "voice_audio.wav"
+        mix_clips_to_wav(clips_order, video_start_ts, total_duration_s, voice_wav)
 
-        print(f"[4/4] Encoding 16:9 ({width}x{height}) MP4 -> {output_path}...")
+        if chosen_bgm is not None:
+            mixed_wav = tmp_dir / "mixed_audio.wav"
+            print(
+                f"[3b/4] Blending cozy BGM: {chosen_bgm.name} "
+                f"(offset={resolved_bgm_offset:.1f}s, bed={bgm_volume_db:+.1f}dB, ducking={bgm_ducking})..."
+            )
+            mix_voice_and_bgm(
+                ffmpeg_exe=ffmpeg_exe,
+                voice_wav=voice_wav,
+                bgm_path=chosen_bgm,
+                total_duration_s=total_duration_s,
+                out_wav=mixed_wav,
+                bgm_volume_db=bgm_volume_db,
+                ducking=bgm_ducking,
+                bgm_offset_s=resolved_bgm_offset,
+            )
+        else:
+            mixed_wav = voice_wav
+
+        print(f"[4/4] Encoding {aspect_label} ({width}x{height}) MP4 -> {output_path}...")
         ffmpeg_cmd = [
             ffmpeg_exe,
             "-y",
@@ -924,7 +1113,7 @@ def record_coloring_video(
         if res.returncode != 0:
             raise RuntimeError(f"FFmpeg encoding failed:\n{res.stderr[-1500:]}")
 
-        print(f"Done! Full 16:9 video saved to: {output_path}")
+        print(f"Done! {aspect_label} video saved to: {output_path}")
         return output_path
     finally:
         frame_writer.shutdown(wait=True)
@@ -966,8 +1155,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--num-start", type=int, default=None, help="Start number for 123 mode (default 1)")
     parser.add_argument("--num-end", type=int, default=None, help="End number for 123 mode (default 10, up to 999)")
     parser.add_argument("--single-after", type=int, default=None, help="Show 1 per screen above this number (default 10)")
-    parser.add_argument("--width", type=int, default=1920, help="Output video width (default 1920)")
-    parser.add_argument("--height", type=int, default=1080, help="Output video height (default 1080)")
+    parser.add_argument("--items", default=None, help="Custom comma-separated sequence (e.g. A,B,C or 1,2,3)")
+    parser.add_argument("--no-announce-color", action="store_true", help="Skip saying '<Color> color' before each item")
+    parser.add_argument("--short", action="store_true", help="YouTube Short preset (1080x1920 9:16, 1/pg, random music BGM)")
+    parser.add_argument("--bgm", default=None, help="BGM track path, 'random'/'auto' (from --bgm-dir), or 'none'")
+    parser.add_argument("--bgm-dir", type=Path, default=DEFAULT_MUSIC_DIR, help="Folder of BGM audio files (default: music/)")
+    parser.add_argument("--bgm-volume-db", type=float, default=-19.0, help="BGM level relative to normalized voice in dB (default: -19.0)")
+    parser.add_argument("--bgm-offset", type=float, default=None, help="Start offset inside BGM track in seconds")
+    parser.add_argument("--no-bgm-ducking", action="store_true", help="Disable gentle voice-triggered BGM ducking")
+    parser.add_argument("--width", type=int, default=None, help="Output video width (default 1920, or 1080 with --short)")
+    parser.add_argument("--height", type=int, default=None, help="Output video height (default 1080, or 1920 with --short)")
     parser.add_argument("--fps", type=int, default=30, help="Output FPS (default 30)")
     parser.add_argument("--headed", action="store_true", help="Show browser window during capture")
     parser.add_argument("--max-seconds", type=float, default=None, help="Optional cap in seconds for quick tests")
@@ -977,9 +1174,15 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
+    width = args.width if args.width is not None else (1080 if args.short else 1920)
+    height = args.height if args.height is not None else (1920 if args.short else 1080)
+    batch_size = args.batch_size if args.batch_size is not None else (1 if args.short else None)
+    bgm = args.bgm if args.bgm is not None else ("random" if args.short else None)
+    aspect_tag = "9x16" if height > width else "16x9"
     if args.output is None:
         ts = time.strftime("%Y%m%d_%H%M%S")
-        out_path = DEFAULT_OUT_DIR / f"{args.mode.lower()}_coloring_16x9_{ts}.mp4"
+        folder = DEFAULT_OUT_DIR / "shorts" if args.short else DEFAULT_OUT_DIR
+        out_path = folder / f"{args.mode.lower()}_coloring_{aspect_tag}_{ts}.mp4"
     else:
         out_path = args.output
 
@@ -1002,12 +1205,19 @@ def main() -> int:
         randomize=args.randomize,
         seed=args.seed,
         hide_header=not args.show_header,
-        batch_size=args.batch_size,
+        batch_size=batch_size,
         num_start=args.num_start,
         num_end=args.num_end,
         single_after=args.single_after,
-        width=args.width,
-        height=args.height,
+        items=args.items,
+        announce_color=not args.no_announce_color,
+        bgm=bgm,
+        bgm_dir=args.bgm_dir,
+        bgm_volume_db=args.bgm_volume_db,
+        bgm_ducking=not args.no_bgm_ducking,
+        bgm_offset_s=args.bgm_offset,
+        width=width,
+        height=height,
         fps=args.fps,
         headed=args.headed,
         max_seconds=args.max_seconds,

@@ -1,0 +1,144 @@
+{
+  "id": "fruits",
+  "title": "Yummy Fruits!",
+  "subtitle": "Learn Sweet & Juicy Fruits",
+  "badge": "FRUITS",
+  "theme": "orchard",
+  "defaultTemplate": "showcase",
+  "icon": "🍓",
+  "accentColor": "#f43f5e",
+  "items": [
+    {
+      "name": "Apple",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Red%20apple/3D/red_apple_3d.png",
+      "emoji": "🍎",
+      "category": "fruit",
+      "sound": "Crunch!",
+      "food": "Sweet & Crisp",
+      "habitat": "Apple Tree",
+      "color": "#ef4444",
+      "fact": "Apples float in water because they are full of tiny air pockets!"
+    },
+    {
+      "name": "Banana",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Banana/3D/banana_3d.png",
+      "emoji": "🍌",
+      "category": "fruit",
+      "sound": "Peel, peel!",
+      "food": "Soft & Sweet",
+      "habitat": "Tropical Plant",
+      "color": "#eab308",
+      "fact": "Bananas grow in big hanging bunches and give you quick energy!"
+    },
+    {
+      "name": "Mango",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Mango/3D/mango_3d.png",
+      "emoji": "🥭",
+      "category": "fruit",
+      "sound": "Yummy!",
+      "food": "Juicy & Tropical",
+      "habitat": "Mango Tree",
+      "color": "#f97316",
+      "fact": "Mango is called the King of Fruits because it is so sweet and tasty!"
+    },
+    {
+      "name": "Strawberry",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Strawberry/3D/strawberry_3d.png",
+      "emoji": "🍓",
+      "category": "fruit",
+      "sound": "Mmmm!",
+      "food": "Sweet Berry",
+      "habitat": "Garden Patch",
+      "color": "#ec4899",
+      "fact": "Strawberries wear their tiny seeds right on the outside!"
+    },
+    {
+      "name": "Watermelon",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Watermelon/3D/watermelon_3d.png",
+      "emoji": "🍉",
+      "category": "fruit",
+      "sound": "Splash!",
+      "food": "Cool & Juicy",
+      "habitat": "Sunny Vine",
+      "color": "#10b981",
+      "fact": "A watermelon is mostly water, making it super refreshing on hot days!"
+    },
+    {
+      "name": "Orange",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Tangerine/3D/tangerine_3d.png",
+      "emoji": "🍊",
+      "category": "fruit",
+      "sound": "Zesty!",
+      "food": "Citrus & Bright",
+      "habitat": "Orange Tree",
+      "color": "#f97316",
+      "fact": "Oranges are packed with vitamin C to help keep you strong and healthy!"
+    },
+    {
+      "name": "Grapes",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Grapes/3D/grapes_3d.png",
+      "emoji": "🍇",
+      "category": "fruit",
+      "sound": "Pop, pop!",
+      "food": "Tiny & Sweet",
+      "habitat": "Grape Vine",
+      "color": "#8b5cf6",
+      "fact": "Grapes grow together in happy clusters and turn into raisins when dried!"
+    },
+    {
+      "name": "Pineapple",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Pineapple/3D/pineapple_3d.png",
+      "emoji": "🍍",
+      "category": "fruit",
+      "sound": "Aloha!",
+      "food": "Tangy & Sweet",
+      "habitat": "Sunny Tropics",
+      "color": "#f59e0b",
+      "fact": "A pineapple wears a spiky green crown right on top of its head!"
+    },
+    {
+      "name": "Cherries",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Cherries/3D/cherries_3d.png",
+      "emoji": "🍒",
+      "category": "fruit",
+      "sound": "Snap!",
+      "food": "Little Twins",
+      "habitat": "Cherry Tree",
+      "color": "#dc2626",
+      "fact": "Cherries often grow in cute pairs hanging from the same stem!"
+    },
+    {
+      "name": "Kiwi",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Kiwi%20fruit/3D/kiwi_fruit_3d.png",
+      "emoji": "🥝",
+      "category": "fruit",
+      "sound": "Tangy!",
+      "food": "Bright Green",
+      "habitat": "Climbing Vine",
+      "color": "#84cc16",
+      "fact": "Kiwi looks fuzzy and brown outside, and bright emerald green inside!"
+    },
+    {
+      "name": "Blueberries",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Blueberries/3D/blueberries_3d.png",
+      "emoji": "🫐",
+      "category": "fruit",
+      "sound": "Boop!",
+      "food": "Tiny Power Berry",
+      "habitat": "Berry Bush",
+      "color": "#3b82f6",
+      "fact": "Blueberries are one of the only foods in nature that are truly blue!"
+    },
+    {
+      "name": "Pear",
+      "image_url": "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Pear/3D/pear_3d.png",
+      "emoji": "🍐",
+      "category": "fruit",
+      "sound": "Munch!",
+      "food": "Smooth & Sweet",
+      "habitat": "Pear Tree",
+      "color": "#65a30d",
+      "fact": "Pears ripen from the inside out and taste deliciously soft and sweet!"
+    }
+  ]
+}

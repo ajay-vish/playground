@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASK Kids Learning — Kids Video Production House</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="studio-body">
+
+  <!-- Top Production Toolbar -->
+  <header id="studio-header" class="studio-header">
+    <div class="toolbar-inner">
+      <div class="brand-chip">
+        <span class="brand-icon">🎬</span>
+        <div class="brand-text">
+          <span class="brand-title">ASK Kids Learning</span>
+          <span class="brand-sub">JSON / CSV Video House</span>
+        </div>
+      </div>
+
+      <div class="toolbar-group">
+        <label class="tb-label" for="pack-select">Pack</label>
+        <select id="pack-select" class="tb-select" title="Choose Content Pack"></select>
+
+        <label class="tb-label" for="template-select">Show</label>
+        <select id="template-select" class="tb-select" title="Choose Video Template">
+          <option value="showcase">🎬 Showcase</option>
+          <option value="quiz">❓ Guess Who Quiz</option>
+          <option value="sort">🥗 Herbivore vs Carnivore</option>
+          <option value="spell">🔤 Spell &amp; Learn</option>
+          <option value="shorts">⚡ Rapid Shorts</option>
+          <option value="grid">🎨 Grid Parade</option>
+        </select>
+
+        <div class="aspect-toggle" role="group" aria-label="Aspect ratio">
+          <button id="aspect-16-btn" class="aspect-btn active" data-aspect="16:9" title="16:9 YouTube">16:9</button>
+          <button id="aspect-9-btn" class="aspect-btn" data-aspect="9:16" title="9:16 Shorts / Reels">9:16</button>
+        </div>
+      </div>
+
+      <div class="toolbar-group">
+        <button id="play-show-btn" class="tb-btn tb-play" title="Play Automated Show (Space)">
+          <span class="btn-ic">▶</span><span class="btn-tx">Play Show</span>
+        </button>
+        <button id="record-btn" class="tb-btn tb-record" title="Record tab video & audio to WebM">
+          <span class="btn-ic">●</span><span class="btn-tx">Record</span>
+        </button>
+        <button id="manage-pack-btn" class="tb-btn tb-editor" title="Import JSON/CSV, Edit Items & Export">
+          <span class="btn-ic">📋</span><span class="btn-tx">JSON / CSV</span>
+        </button>
+        <button id="director-btn" class="tb-btn tb-director" title="Themes, Voice, Branding & Options">
+          <span class="btn-ic">⚙️</span><span class="btn-tx">Director</span>
+        </button>
+        <button id="fullscreen-btn" class="tb-btn tb-icon-only" title="Fullscreen Stage (F)">⛶</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Broadcast Stage Area -->
+  <main class="stage-workspace">
+    <div id="stage-frame" class="stage-frame ratio-16-9 theme-orchard">
+
+      <!-- Animated World Backdrop -->
+      <div class="world-backdrop" aria-hidden="true">
+        <div class="world-sun"></div>
+        <div class="world-rays"></div>
+        <div class="cloud cloud-1"></div>
+        <div class="cloud cloud-2"></div>
+        <div class="cloud cloud-3"></div>
+        <div class="world-stars"></div>
+        <div class="world-bubbles"></div>
+        <div class="world-hill hill-back"></div>
+        <div class="world-hill hill-mid"></div>
+        <div class="world-hill hill-front"></div>
+        <div class="world-vignette"></div>
+      </div>
+
+      <!-- FX Layer (Confetti / Sparkles) -->
+      <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+
+      <!-- Safe-Area Top Broadcast HUD -->
+      <div class="stage-hud-top">
+        <div class="channel-badge">
+          <span id="channel-icon" class="ch-icon">⭐</span>
+          <span id="channel-name" class="ch-name">ASK Kids Learning</span>
+        </div>
+        <div class="hud-right">
+          <span id="stage-badge" class="stage-pack-badge">FRUITS</span>
+          <span id="slide-counter" class="slide-counter">Intro</span>
+        </div>
+      </div>
+
+      <!-- Dynamic Show Content -->
+      <div id="stage-content" class="stage-content"></div>
+
+      <!-- Bottom Progress Bar inside Stage -->
+      <div class="stage-progress-track">
+        <div id="stage-progress-fill" class="stage-progress-fill"></div>
+      </div>
+
+      <!-- Recording Indicator -->
+      <div id="rec-pill" class="rec-pill hidden">
+        <span class="rec-dot"></span> REC
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Bottom Playback Scrubber -->
+  <footer id="studio-footer" class="studio-footer">
+    <div class="footer-inner">
+      <div class="transport-controls">
+        <button id="restart-btn" class="ctrl-btn" title="Restart Show (R)">↺</button>
+        <button id="prev-slide-btn" class="ctrl-btn" title="Previous Slide (←)">‹</button>
+        <button id="pause-toggle-btn" class="ctrl-btn ctrl-primary" title="Play / Pause (Space)">▶</button>
+        <button id="next-slide-btn" class="ctrl-btn" title="Next Slide (→)">›</button>
+      </div>
+
+      <div class="timeline-wrap">
+        <div id="timeline-dots" class="timeline-dots" aria-label="Show slides"></div>
+        <div id="status-line" class="status-line">Ready! Pick a pack &amp; press Play Show.</div>
+      </div>
+
+      <div class="audio-controls">
+        <button id="sfx-toggle-btn" class="pill-toggle active" title="Toggle Sound Effects (M)">🔔 SFX</button>
+        <button id="voice-toggle-btn" class="pill-toggle active" title="Toggle Voice Narration">🔊 Voice</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- JSON / CSV Pack Manager Modal -->
+  <div id="pack-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pack-modal-title">
+    <div class="modal-card modal-xl">
+      <div class="modal-head">
+        <div>
+          <h2 id="pack-modal-title">📋 Pack Manager &amp; JSON / CSV Studio</h2>
+          <p class="modal-sub">Add your own fruits, animals, or any topic using just <strong>name</strong> and <strong>image_url</strong> — plus optional diet, sound, food &amp; fun facts!</p>
+        </div>
+        <button id="close-pack-modal" class="close-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Import / Export Bar -->
+        <div id="dropzone" class="dropzone">
+          <div class="drop-info">
+            <span class="drop-icon">📂</span>
+            <div>
+              <strong>Drop a .JSON or .CSV file here</strong>
+              <span>or use quick actions to import, paste from Excel/Sheets, or export</span>
+            </div>
+          </div>
+          <div class="drop-actions">
+            <label for="file-import-input" class="act-btn act-primary">Upload JSON / CSV</label>
+            <input id="file-import-input" type="file" accept=".json,.csv,application/json,text/csv" class="hidden" />
+            <button id="open-paste-btn" class="act-btn act-indigo">Paste CSV / JSON</button>
+            <button id="new-pack-btn" class="act-btn act-emerald">+ New Pack</button>
+            <button id="check-images-btn" class="act-btn act-amber">Check URLs</button>
+            <button id="export-json-btn" class="act-btn act-slate">Export JSON</button>
+            <button id="export-csv-btn" class="act-btn act-slate">Export CSV</button>
+            <button id="download-tpl-btn" class="act-btn act-outline">CSV Template</button>
+          </div>
+        </div>
+
+        <!-- Inline Paste Box (collapsible) -->
+        <div id="paste-box" class="paste-box hidden">
+          <div class="paste-head">
+            <strong>Paste CSV (from Excel / Google Sheets) or JSON Array</strong>
+            <span class="paste-hint">Minimum columns: <code>name,image_url</code> • Also supports <code>emoji,category,diet,sound,food,habitat,color,fact</code></span>
+          </div>
+          <textarea id="paste-textarea" rows="6" placeholder="name,image_url,diet,sound,fact&#10;Mango,https://..., ,Yummy!,Mango is the king of fruits!&#10;Cheetah,https://...,carnivore,Zoom!,The fastest land animal on Earth!"></textarea>
+          <div class="paste-actions">
+            <button id="paste-create-btn" class="act-btn act-primary">Create New Pack from Text</button>
+            <button id="paste-append-btn" class="act-btn act-emerald">Append to Current Pack</button>
+            <button id="paste-cancel-btn" class="act-btn act-outline">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Pack Metadata -->
+        <div class="meta-grid">
+          <label class="field">
+            <span>Pack Title</span>
+            <input id="meta-title" type="text" placeholder="e.g., Yummy Fruits!" />
+          </label>
+          <label class="field">
+            <span>Subtitle</span>
+            <input id="meta-subtitle" type="text" placeholder="e.g., Learn Sweet Fruits" />
+          </label>
+          <label class="field">
+            <span>Badge Label</span>
+            <input id="meta-badge" type="text" maxlength="16" placeholder="FRUITS" />
+          </label>
+          <label class="field">
+            <span>World Theme</span>
+            <select id="meta-theme"></select>
+          </label>
+          <label class="field field-sm">
+            <span>Accent</span>
+            <input id="meta-color" type="color" value="#f43f5e" />
+          </label>
+        </div>
+
+        <!-- Spreadsheet Table Editor -->
+        <div class="table-toolbar">
+          <span id="table-count-label" class="table-count">0 items</span>
+          <div class="table-tb-btns">
+            <button id="add-row-btn" class="act-btn act-emerald">+ Add Item</button>
+            <button id="delete-pack-btn" class="act-btn act-danger hidden">Delete Custom Pack</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="editor-table">
+            <thead>
+              <tr>
+                <th style="width:42px">#</th>
+                <th style="width:62px">Img</th>
+                <th style="min-width:120px">Name *</th>
+                <th style="min-width:210px">Image URL *</th>
+                <th style="width:56px">Icon</th>
+                <th style="width:118px">Diet / Type</th>
+                <th style="min-width:96px">Sound</th>
+                <th style="min-width:125px">Food / Taste</th>
+                <th style="min-width:115px">Habitat</th>
+                <th style="min-width:210px">Fun Fact</th>
+                <th style="width:94px">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="editor-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <span id="editor-toast" class="editor-toast">Changes save instantly in your browser (localStorage). Export JSON/CSV to commit to disk!</span>
+        <div class="modal-foot-btns">
+          <button id="reset-defaults-btn" class="act-btn act-outline">Reset Built-In</button>
+          <button id="save-close-pack-btn" class="act-btn act-primary">Done &amp; Preview</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Director Settings Modal -->
+  <div id="director-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="director-modal-title">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <div>
+          <h2 id="director-modal-title">⚙️ Director Studio Settings</h2>
+          <p class="modal-sub">Customize world theme, voiceover, branding, pacing, and auto-show elements.</p>
+        </div>
+        <button id="close-director-modal" class="close-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body director-grid">
+        <section class="dir-section">
+          <h3>🎨 World Backdrop</h3>
+          <div id="theme-swatches" class="theme-swatches"></div>
+        </section>
+
+        <section class="dir-section">
+          <h3>🏷️ Channel Branding &amp; Outro</h3>
+          <div class="meta-grid cols-2">
+            <label class="field">
+              <span>Channel / Studio Name</span>
+              <input id="dir-channel" type="text" maxlength="28" placeholder="ASK Kids Learning" />
+            </label>
+            <label class="field">
+              <span>Channel Icon (Emoji)</span>
+              <input id="dir-channel-icon" type="text" maxlength="4" placeholder="⭐" />
+            </label>
+            <label class="field">
+              <span>Outro Headline</span>
+              <input id="dir-outro-title" type="text" maxlength="32" placeholder="Great Job, Superstar!" />
+            </label>
+            <label class="field">
+              <span>Outro CTA Line</span>
+              <input id="dir-outro-sub" type="text" maxlength="52" placeholder="Like &amp; Subscribe for More Learning Fun!" />
+            </label>
+          </div>
+        </section>
+
+        <section class="dir-section">
+          <h3>🎙️ Voice &amp; Pacing</h3>
+          <div class="meta-grid cols-2">
+            <label class="field">
+              <span>Browser Voice (Live Preview)</span>
+              <select id="dir-voice">
+                <option value="">Auto Soft Kids Voice</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Show Speed</span>
+              <select id="dir-speed">
+                <option value="0.8">🐢 Slow Toddler (0.8x)</option>
+                <option value="1" selected>🌟 Classic (1.0x)</option>
+                <option value="1.35">⚡ Energetic (1.35x)</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="dir-section">
+          <h3>✨ On-Screen Elements</h3>
+          <div class="toggle-grid">
+            <label class="switch-row"><input id="opt-spell" type="checkbox" checked /> <span>Spell Word (Karaoke Tiles)</span></label>
+            <label class="switch-row"><input id="opt-facts" type="checkbox" checked /> <span>Read Fun Facts</span></label>
+            <label class="switch-row"><input id="opt-diet" type="checkbox" checked /> <span>Diet &amp; Category Badge</span></label>
+            <label class="switch-row"><input id="opt-sound" type="checkbox" checked /> <span>Sound Pop Bubble</span></label>
+            <label class="switch-row"><input id="opt-meta" type="checkbox" checked /> <span>Food &amp; Habitat Pills</span></label>
+            <label class="switch-row"><input id="opt-intro" type="checkbox" checked /> <span>Intro &amp; Outro Cards</span></label>
+            <label class="switch-row"><input id="opt-shuffle" type="checkbox" /> <span>Shuffle Items</span></label>
+            <label class="switch-row"><input id="opt-captions" type="checkbox" checked /> <span>Bottom Captions Bar</span></label>
+          </div>
+        </section>
+
+        <section class="dir-section cli-section">
+          <h3>🚀 Render Full HD MP4 (with Edge Neural TTS + Music + Thumbnail)</h3>
+          <p class="cli-note">Run this command in <code>kids_production_house/</code> to render an MP4 + YouTube thumbnail + SEO description automatically:</p>
+          <div class="cli-box">
+            <code id="cli-command">python produce_videos.py --input data/fruits.json --template showcase --aspect 16:9</code>
+            <button id="copy-cli-btn" class="act-btn act-primary">Copy</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="global-toast" class="global-toast hidden"></div>
+
+  <script src="./data/packs.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

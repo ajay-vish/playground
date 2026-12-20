@@ -308,7 +308,9 @@ const state = {
   isEraser: false,
   voiceEnabled: true,
   spellEnabled: true,
+  announceColor: true,
   uploadedImage: null,
+  customSequence: null,
   charRegions: []
 };
 
@@ -547,6 +549,13 @@ function speak(text) {
 
 function getSequenceGroups() {
   const batch = Math.max(1, Number(state.batchSize) || 3);
+  if (Array.isArray(state.customSequence) && state.customSequence.length > 0) {
+    const groups = [];
+    for (let i = 0; i < state.customSequence.length; i += batch) {
+      groups.push(state.customSequence.slice(i, i + batch));
+    }
+    return groups;
+  }
   if (state.mode === 'ABC') {
     const chars = ALPHABET.split('');
     const groups = [];
@@ -616,7 +625,7 @@ function buildPalette() {
       cursorBristleFill.setAttribute('fill', c.hex);
       eraserBtn.classList.remove('bg-amber-200', 'border-amber-400', 'text-amber-900');
       buildPalette();
-      speak(`${c.name} color`);
+      if (state.announceColor) speak(`${c.name} color`);
     });
     paletteSwatches.appendChild(btn);
   });
@@ -660,11 +669,14 @@ function resizeCanvases(preservePaint = true) {
 
 function computeLineLayout(lines, w, h, weight) {
   const maxItems = Math.max(...lines.map((l) => l.length));
-  const verticalBudget = h * (lines.length > 1 ? 0.72 : 0.64);
-  const horizontalBudget = w * 0.86;
+  const isPortrait = h > w * 1.15;
+  const isPortraitStacked = isPortrait && lines.length > 1 && maxItems === 1;
+  const verticalBudget = h * (isPortraitStacked ? 0.74 : lines.length > 1 ? 0.72 : 0.64);
+  const horizontalBudget = w * (isPortrait ? 0.82 : 0.86);
+  const lineSpacingFactor = isPortraitStacked ? 1.44 : 1.2;
   const maxTokenChars = Math.max(...lines.flat().map((tok) => String(tok).length), 1);
   const estCols = Math.max(1.15, maxItems * Math.max(0.9, maxTokenChars * 0.62));
-  let fontSize = Math.floor(Math.min(verticalBudget / (lines.length * 1.18), horizontalBudget / estCols));
+  let fontSize = Math.floor(Math.min(verticalBudget / (lines.length * lineSpacingFactor), horizontalBudget / estCols));
   fontSize = Math.max(36, fontSize);
 
   const measureWithSize = (sz) => {
@@ -680,7 +692,7 @@ function computeLineLayout(lines, w, h, weight) {
     const maxNiceGap = maxItems === 1 ? w * 0.8 : Math.min(w * 0.3, Math.max(minSlotGap, sz * 0.96));
     const charGap = Math.max(minSlotGap, maxNiceGap);
     const neededW = (maxItems - 1) * charGap + widest;
-    const neededH = lines.length * sz * 1.2;
+    const neededH = lines.length * sz * lineSpacingFactor;
     return { widest, charGap, neededW, neededH };
   };
 
@@ -715,8 +727,14 @@ function renderLetterLayers() {
     return;
   }
 
-  const lines = getCurrentLines();
+  let lines = getCurrentLines();
   if (!lines.length) return;
+
+  const isPortrait = h > w * 1.15;
+  if (isPortrait && lines.length === 1 && lines[0].length > 1 && lines[0].length <= 4) {
+    lines = lines[0].map((tok) => [tok]);
+  }
+  const isPortraitStacked = isPortrait && lines.length > 1 && Math.max(...lines.map((l) => l.length)) === 1;
 
   const weight = FONT_WEIGHTS[state.font] || '700';
   const { fontSize, charGap } = computeLineLayout(lines, w, h, weight);
@@ -729,8 +747,10 @@ function renderLetterLayers() {
   maskCtx.textAlign = 'center';
   maskCtx.textBaseline = 'middle';
 
-  const lineHeight = fontSize * (lines.length > 1 ? 1.26 : 1.18);
-  const verticalOffset = lines.length === 1 ? -h * 0.04 : -fontSize * 0.02;
+  const lineHeight = fontSize * (isPortraitStacked ? 1.44 : lines.length > 1 ? 1.26 : 1.18);
+  const verticalOffset = isPortrait
+    ? (lines.length === 1 ? -h * 0.06 : -h * 0.04)
+    : (lines.length === 1 ? -h * 0.04 : -fontSize * 0.02);
   const startY = h / 2 - ((lines.length - 1) * lineHeight) / 2 + verticalOffset;
 
   lines.forEach((line, lineIdx) => {
@@ -838,7 +858,9 @@ function renderLetterLayers() {
 }
 
 function getRewardBadgeSize(reg, w, h) {
-  return Math.round(Math.min(88, Math.max(34, Math.min(reg.fontSize * 0.23, Math.min(w, h) * 0.11))));
+  const isPortraitSingle = h > w * 1.15 && (reg.lineCount || 1) === 1;
+  const cap = isPortraitSingle ? 128 : 88;
+  return Math.round(Math.min(cap, Math.max(34, Math.min(reg.fontSize * 0.23, Math.min(w, h) * 0.13))));
 }
 
 function computeCornerEmojiPosition(reg, smallSize, placedCoords, w, h) {
@@ -1046,15 +1068,16 @@ function getCanvasPoint(ev) {
 
 function positionSpellingBadge(item, reg, w, h) {
   const { el, displayChars } = item;
+  const isPortrait = h > w * 1.15;
   const maxWidth = Math.max(110, (reg.charGap || reg.fontSize * 0.95) * 0.9);
   const slotCount = Math.max(2, displayChars.length);
   const isMultiLine = (reg.lineCount || 1) > 1;
-  const maxTile = isMultiLine ? 32 : 52;
+  const maxTile = (isMultiLine && !isPortrait) ? 32 : (isPortrait && isMultiLine ? 46 : (isPortrait ? 92 : 52));
   const minTile = isMultiLine ? 16 : 24;
 
   // Scale tiles so even long words like XYLOPHONE or UMBRELLA fit neatly inside the character column
   let tileSize = Math.floor((maxWidth - 28) / (slotCount * 1.18));
-  tileSize = Math.max(minTile, Math.min(maxTile, Math.round(reg.fontSize * (isMultiLine ? 0.14 : 0.135)), tileSize));
+  tileSize = Math.max(minTile, Math.min(maxTile, Math.round(reg.fontSize * (isMultiLine ? 0.14 : (isPortrait ? 0.135 : 0.135))), tileSize));
   const tileGap = Math.max(3, Math.round(tileSize * 0.16));
   const tileFont = Math.max(11, Math.round(tileSize * 0.56));
   const padX = Math.max(8, Math.round(tileSize * 0.28));
@@ -1440,7 +1463,7 @@ function selectColorByGlobalIndex(idx) {
   activeColorLabel.textContent = c.name;
   cursorBristleFill.setAttribute('fill', c.hex);
   buildPalette();
-  return speakAsync(`${c.name} color`);
+  return state.announceColor ? speakAsync(`${c.name} color`) : Promise.resolve();
 }
 
 function stopAutoPlay() {
@@ -1556,9 +1579,11 @@ async function runAutoStep(regionIdx) {
   if (regionIdx >= state.charRegions.length) {
     const groups = getSequenceGroups();
     if (state.groupIndex >= groups.length - 1) {
-      const doneMsg = state.mode === 'ABC'
-        ? 'Finished A to Z! 🎉'
-        : `Finished ${state.numStart} to ${state.numEnd}! 🎉`;
+      const doneMsg = Array.isArray(state.customSequence) && state.customSequence.length
+        ? `Finished ${state.customSequence.join(', ')}! 🎉`
+        : state.mode === 'ABC'
+          ? 'Finished A to Z! 🎉'
+          : `Finished ${state.numStart} to ${state.numEnd}! 🎉`;
       showToast(doneMsg);
       stopAutoPlay();
       return;
@@ -1875,6 +1900,20 @@ function configureStudio(props = {}) {
     state.spellEnabled = props.spell;
     spellCheckbox.checked = props.spell;
   }
+  if (typeof props.announceColor === 'boolean') {
+    state.announceColor = props.announceColor;
+  }
+  if (props.items !== undefined) {
+    if (Array.isArray(props.items)) {
+      const cleaned = props.items.map((v) => String(v).trim().toUpperCase()).filter(Boolean);
+      state.customSequence = cleaned.length ? cleaned : null;
+    } else if (typeof props.items === 'string') {
+      const cleaned = props.items.split(',').map((v) => v.trim().toUpperCase()).filter(Boolean);
+      state.customSequence = cleaned.length ? cleaned : null;
+    } else {
+      state.customSequence = null;
+    }
+  }
   if (props.hideHeader && studioHeader) {
     studioHeader.classList.add('hidden');
   }
@@ -1903,6 +1942,8 @@ function applyUrlProps() {
     if (qs.has('speed')) props.speed = Number(qs.get('speed'));
     if (qs.has('preset')) props.preset = Number(qs.get('preset'));
     if (qs.has('shuffle')) props.shuffleColors = qs.get('shuffle') === '1' || qs.get('shuffle') === 'true';
+    if (qs.has('announceColor')) props.announceColor = qs.get('announceColor') !== '0' && qs.get('announceColor') !== 'false';
+    if (qs.has('items')) props.items = qs.get('items');
     if (qs.has('hideHeader')) props.hideHeader = qs.get('hideHeader') === '1' || qs.get('hideHeader') === 'true';
     configureStudio(props);
   } catch (_) {}

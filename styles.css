@@ -166,3 +166,69 @@ body {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+/* Portrait 9:16 Reels / YouTube Shorts polish */
+@media (orientation: portrait) {
+  main {
+    padding: 18px 20px !important;
+  }
+
+  #canvas-card {
+    border-width: 6px !important;
+    border-radius: 38px !important;
+  }
+
+  #studio-footer {
+    padding-top: 16px;
+    padding-bottom: 18px;
+  }
+
+  #studio-footer > div {
+    max-width: 100%;
+    gap: 20px;
+  }
+
+  #studio-footer > div > div:has(#active-color-label) {
+    display: none !important;
+  }
+
+  #palette-prev-btn,
+  #palette-next-btn {
+    width: 78px;
+    height: 78px;
+    font-size: 38px;
+  }
+
+  #palette-swatches {
+    gap: 20px;
+  }
+
+  #palette-swatches button {
+    width: 82px;
+    height: 82px;
+    border-width: 6px;
+  }
+
+  #brush-cursor {
+    width: 132px;
+    height: 132px;
+    transform: translate(-18px, -114px);
+    filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.24));
+  }
+
+  .spelling-row {
+    border-radius: 26px;
+    border-width: 3px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+  }
+
+  .spelling-tile {
+    border-radius: 18px;
+    border-width: 3px;
+    box-shadow: 0 4px 0 #cbd5e1;
+  }
+
+  .spelling-tile.is-done {
+    box-shadow: 0 4px 0 var(--accent-color, #f59e0b);
+  }
+}
