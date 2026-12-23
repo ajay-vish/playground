@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ASK Kids Learning — Kids Video Production House</title>
+  <title>ASK Kids — Kids Video Production House</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
@@ -17,7 +17,7 @@
       <div class="brand-chip">
         <span class="brand-icon">🎬</span>
         <div class="brand-text">
-          <span class="brand-title">ASK Kids Learning</span>
+          <span class="brand-title">ASK Kids</span>
           <span class="brand-sub">JSON / CSV Video House</span>
         </div>
       </div>
@@ -43,10 +43,16 @@
       </div>
 
       <div class="toolbar-group">
+        <button id="preflight-btn" class="tb-btn tb-editor" title="Validate pack images, icons &amp; TTS scripts before export">
+          <span class="btn-ic">🩺</span><span class="btn-tx">Preflight</span>
+        </button>
+        <button id="export-mode-btn" class="tb-btn tb-director" title="Toggle Clean Export / Capture Mode">
+          <span class="btn-ic">📺</span><span class="btn-tx">Export Mode</span>
+        </button>
         <button id="play-show-btn" class="tb-btn tb-play" title="Play Automated Show (Space)">
           <span class="btn-ic">▶</span><span class="btn-tx">Play Show</span>
         </button>
-        <button id="record-btn" class="tb-btn tb-record" title="Record tab video & audio to WebM">
+        <button id="record-btn" class="tb-btn tb-record" title="Record tab video &amp; audio to WebM + JSON sidecar">
           <span class="btn-ic">●</span><span class="btn-tx">Record</span>
         </button>
         <button id="manage-pack-btn" class="tb-btn tb-editor" title="Import JSON/CSV, Edit Items & Export">
@@ -59,6 +65,15 @@
       </div>
     </div>
   </header>
+
+  <!-- Blocking Pre-Flight Warning Banner -->
+  <div id="preflight-banner" class="preflight-banner hidden">
+    <span id="preflight-banner-text">⚠️ Some items in this pack need asset or TTS review.</span>
+    <div class="preflight-banner-actions">
+      <button id="preflight-banner-open-btn" class="act-btn act-outline">Inspect</button>
+      <button id="preflight-banner-dismiss-btn" class="close-btn" style="width:26px;height:26px;">✕</button>
+    </div>
+  </div>
 
   <!-- Main Broadcast Stage Area -->
   <main class="stage-workspace">
@@ -86,7 +101,7 @@
       <div class="stage-hud-top">
         <div class="channel-badge">
           <span id="channel-icon" class="ch-icon">⭐</span>
-          <span id="channel-name" class="ch-name">ASK Kids Learning</span>
+          <span id="channel-name" class="ch-name">ASK Kids</span>
         </div>
         <div class="hud-right">
           <span id="stage-badge" class="stage-pack-badge">FRUITS</span>
@@ -266,7 +281,7 @@
           <div class="meta-grid cols-2">
             <label class="field">
               <span>Channel / Studio Name</span>
-              <input id="dir-channel" type="text" maxlength="28" placeholder="ASK Kids Learning" />
+              <input id="dir-channel" type="text" maxlength="28" placeholder="ASK Kids" />
             </label>
             <label class="field">
               <span>Channel Icon (Emoji)</span>
@@ -278,7 +293,7 @@
             </label>
             <label class="field">
               <span>Outro CTA Line</span>
-              <input id="dir-outro-sub" type="text" maxlength="52" placeholder="Like &amp; Subscribe for More Learning Fun!" />
+              <input id="dir-outro-sub" type="text" maxlength="52" placeholder="Keep Learning &amp; Smiling with ASK Kids!" />
             </label>
           </div>
         </section>
@@ -314,6 +329,7 @@
             <label class="switch-row"><input id="opt-intro" type="checkbox" checked /> <span>Intro &amp; Outro Cards</span></label>
             <label class="switch-row"><input id="opt-shuffle" type="checkbox" /> <span>Shuffle Items</span></label>
             <label class="switch-row"><input id="opt-captions" type="checkbox" checked /> <span>Bottom Captions Bar</span></label>
+            <label class="switch-row"><input id="opt-show-ui-capture" type="checkbox" /> <span>Show UI in Capture Mode</span></label>
           </div>
         </section>
 
@@ -325,6 +341,50 @@
             <button id="copy-cli-btn" class="act-btn act-primary">Copy</button>
           </div>
         </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio / Asset Preflight Modal -->
+  <div id="preflight-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="preflight-modal-title">
+    <div class="modal-card modal-xl">
+      <div class="modal-head">
+        <div>
+          <h2 id="preflight-modal-title">🩺 Audio &amp; Asset Preflight Check</h2>
+          <p class="modal-sub">Verifies every item image URL, icon fallback, brand badge, and spoken TTS script before recording.</p>
+        </div>
+        <button id="close-preflight-modal" class="close-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="table-toolbar">
+          <span id="preflight-summary" class="table-count">Ready to check active pack.</span>
+          <div class="table-tb-btns">
+            <button id="preflight-play-all-btn" class="act-btn act-indigo">🔊 Play All Audio</button>
+            <button id="preflight-stop-btn" class="act-btn act-danger hidden">⏹ Stop</button>
+            <button id="preflight-recheck-btn" class="act-btn act-amber">↻ Re-check</button>
+            <button id="preflight-export-sidecar-btn" class="act-btn act-slate">🧾 Sidecar JSON</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="editor-table">
+            <thead>
+              <tr>
+                <th style="width:42px">#</th>
+                <th style="width:62px">Asset</th>
+                <th style="min-width:130px">Item</th>
+                <th style="min-width:160px">Asset ID / URL Status</th>
+                <th style="min-width:260px">Spoken TTS Script</th>
+                <th style="width:88px">Status</th>
+                <th style="width:64px">Hear</th>
+              </tr>
+            </thead>
+            <tbody id="preflight-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="editor-toast">Blocking issues should be resolved before clean export.</span>
+        <button id="done-preflight-btn" class="act-btn act-primary">Done</button>
       </div>
     </div>
   </div>

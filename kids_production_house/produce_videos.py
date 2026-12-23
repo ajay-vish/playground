@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-WonderKids Studio — Automated HD Video Production House CLI
+ASK Kids — Automated HD Video Production House CLI
 
 Generates broadcast-ready H.264/AAC MP4 videos (16:9 1920x1080 or 9:16 1080x1920),
 companion YouTube thumbnails (*_thumb.png), and SEO upload packs (*_seo.txt)
@@ -159,8 +159,24 @@ def load_pack_file(path: Path, title_override: str | None = None, limit: int | N
     return pack
 
 
-def generate_seo_file(pack: dict, template: str, aspect: str, out_txt: Path) -> None:
-    names = [str(it.get("name", "")).strip() for it in pack["items"] if it.get("name")]
+def generate_seo_file(
+    pack: dict,
+    template: str,
+    aspect: str,
+    out_txt: Path,
+    out_meta_json: Path | None = None,
+    thumb_path: Path | None = None,
+    video_path: Path | None = None,
+    executed_manifest: dict | None = None,
+    actual_duration_s: float | None = None,
+) -> dict:
+    manifest_items = (executed_manifest or {}).get("timeline") or []
+    executed_item_labels = [
+        str(e.get("label", "")).strip()
+        for e in manifest_items
+        if e.get("type") not in ("intro", "outro") and e.get("label")
+    ]
+    names = executed_item_labels or [str(it.get("name", "")).strip() for it in pack["items"] if it.get("name")]
     tpl_label = {
         "showcase": "Learn & Spell",
         "quiz": "Guess Who Quiz Game",
@@ -170,19 +186,23 @@ def generate_seo_file(pack: dict, template: str, aspect: str, out_txt: Path) -> 
         "grid": "Fun Parade",
     }.get(template, "Learning Video")
 
+    chapters = (executed_manifest or {}).get("chapters") or []
     shorts_tag = " #Shorts" if aspect == "9:16" else ""
-    title = f"{pack['title']} | {tpl_label} for Kids{shorts_tag}"
+    title = f"{pack['title']} | {tpl_label} for Kids{shorts_tag}"[:100].strip()
     lines = [
-        f"TITLE:\n{title}\n",
-        "DESCRIPTION:",
-        f"Welcome to WonderKids Studio! In this fun {tpl_label.lower()} video, kids learn all about {pack['title']}:",
+        f"Welcome to ASK Kids! In this fun {tpl_label.lower()} video, kids learn all about {pack['title']}:",
         ", ".join(names) + ".",
         "",
         "Perfect for toddlers, preschoolers, kindergarten, and curious young learners!",
-        "Subscribe for more colorful learning videos featuring fruits, vegetables, herbivorous animals, and carnivorous animals.",
+        "Explore more colorful learning adventures with ASK Kids — fruits, vegetables, herbivorous animals, and carnivorous animals.",
         "",
-        "ITEMS FEATURED:",
     ]
+    if chapters:
+        lines.append("CHAPTERS:")
+        for ch in chapters:
+            lines.append(f"{ch.get('timestamp', '00:00')} {ch.get('label', '')}")
+        lines.append("")
+    lines.append("ITEMS FEATURED:")
     for i, it in enumerate(pack["items"], 1):
         extra = []
         if it.get("diet"):
@@ -192,14 +212,58 @@ def generate_seo_file(pack: dict, template: str, aspect: str, out_txt: Path) -> 
         suffix = f" — {' | '.join(extra)}" if extra else ""
         lines.append(f"{i}. {it.get('name', 'Item')}{suffix}")
 
-    tags = [
-        "kids learning", "educational video for kids", "toddler learning",
-        "preschool", "wonderkids studio", pack["title"].lower(),
+    hashtags = "#ASKKids #KidsLearning #EducationalVideos #ToddlerLearning #Preschool" + (" #Shorts" if aspect == "9:16" else "")
+    description = ("\n".join(lines) + f"\n\n{hashtags}")[:5000]
+
+    raw_tags = [
+        "ask kids", "kids learning", "educational video for kids", "toddler learning",
+        "preschool", pack["title"].lower(),
         template, "fruits for kids", "animals for kids",
         "herbivorous animals", "carnivorous animals",
+        *[n.lower() for n in names[:8]],
     ]
-    lines.extend(["", "TAGS:", ", ".join(dict.fromkeys(tags)), "", "HASHTAGS:", "#KidsLearning #EducationalVideos #ToddlerLearning #Preschool" + (" #Shorts" if aspect == "9:16" else "")])
-    out_txt.write_text("\n".join(lines), encoding="utf-8")
+    # Deduplicate and respect YouTube's 500-character combined tags limit
+    tags: list[str] = []
+    seen: set[str] = set()
+    used_len = 0
+    for tag in raw_tags:
+        clean_tag = re.sub(r"[<>]", "", tag).strip()
+        key = clean_tag.lower()
+        if not clean_tag or key in seen or len(clean_tag) > 60:
+            continue
+        add_len = len(clean_tag) + (1 if tags else 0)
+        if used_len + add_len > 480:
+            break
+        seen.add(key)
+        tags.append(clean_tag)
+        used_len += add_len
+
+    txt_lines = [f"TITLE:\n{title}\n", "DESCRIPTION:", description, "", "TAGS:", ", ".join(tags), "", "HASHTAGS:", hashtags]
+    out_txt.write_text("\n".join(txt_lines), encoding="utf-8")
+
+    meta = {
+        "brand": "ASK Kids",
+        "title": title,
+        "description": description,
+        "tags": tags,
+        "hashtags": hashtags,
+        "category_id": "27",  # Education
+        "made_for_kids": True,
+        "aspect": aspect,
+        "template": template,
+        "pack_id": pack.get("id", "custom"),
+        "pack_title": pack.get("title", ""),
+        "duration_s": round(float(actual_duration_s), 2) if actual_duration_s is not None else 0.0,
+        "range": (executed_manifest or {}).get("range") or {"start": names[0] if names else "", "end": names[-1] if names else "", "itemCount": len(names)},
+        "chapters": chapters,
+        "spoken_script": (executed_manifest or {}).get("spokenScript") or [],
+        "verified_assets": (executed_manifest or {}).get("verifiedAssets") or [],
+        "video_path": str(video_path) if video_path else "",
+        "thumbnail_path": str(thumb_path) if thumb_path else "",
+    }
+    if out_meta_json is not None:
+        out_meta_json.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    return meta
 
 
 @dataclass
@@ -236,6 +300,8 @@ def synth_edge_tts_to_wav(text: str, voice: str, rate_pct: int, wav_path: Path, 
 
 
 def synth_sapi_to_wav(text: str, wav_path: Path, ffmpeg_exe: str) -> float:
+    if sys.platform != "win32":
+        raise RuntimeError("Windows SAPI fallback is only available on Windows.")
     raw_wav = wav_path.with_suffix(".raw.wav")
     safe_txt = text.replace('"', ' ').replace("'", "’")
     ps = (
@@ -337,15 +403,14 @@ def record_video(
     music_volume: float = 0.14,
     fps: int = 30,
     seed: int | None = None,
-    channel_name: str = "WonderKids Studio",
+    channel_name: str = "ASK Kids",
 ) -> dict:
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
     width, height = (1080, 1920) if aspect == "9:16" else (1920, 1080)
     output_mp4.parent.mkdir(parents=True, exist_ok=True)
     thumb_path = output_mp4.with_name(f"{output_mp4.stem}_thumb.png")
     seo_path = output_mp4.with_name(f"{output_mp4.stem}_seo.txt")
-
-    generate_seo_file(pack, template, aspect, seo_path)
+    meta_path = output_mp4.with_name(f"{output_mp4.stem}_meta.json")
     music_path = pick_music_track(music, seed=seed)
 
     tmp_dir = Path(tempfile.mkdtemp(prefix="wk_studio_"))
@@ -474,13 +539,14 @@ def record_video(
                 """
             )
 
-            page.goto(HTML_FILE.resolve().as_uri(), wait_until="domcontentloaded", timeout=30000)
-            page.wait_for_function("() => !!window.WONDERKIDS_STUDIO", timeout=15000)
+            page.goto(f"{HTML_FILE.resolve().as_uri()}?export=1", wait_until="domcontentloaded", timeout=30000)
+            page.wait_for_function("() => !!(window.ASK_KIDS_STUDIO || window.WONDERKIDS_STUDIO)", timeout=15000)
 
             page.evaluate(
                 """({pack, opts}) => {
-                    window.WONDERKIDS_STUDIO.loadPack(pack);
-                    window.WONDERKIDS_STUDIO.configure(opts);
+                    const api = window.ASK_KIDS_STUDIO || window.WONDERKIDS_STUDIO;
+                    api.loadPack(pack);
+                    api.configure(opts);
                 }""",
                 {
                     "pack": pack,
@@ -494,17 +560,24 @@ def record_video(
                         "sfxOn": False,
                         "voiceOn": True,
                         "cleanStage": True,
+                        "exportMode": True,
+                        "showUIInCapture": False,
                         "channelName": channel_name,
                     },
                 },
             )
+
+            # Fail-fast preflight check
+            pf = page.evaluate("() => { const api = window.ASK_KIDS_STUDIO || window.WONDERKIDS_STUDIO; return api.runPreflight ? api.runPreflight() : { ok: true }; }")
+            if pf and not pf.get("ok", True):
+                raise RuntimeError(f"Preflight blocked export for '{pack.get('title')}': {pf.get('blockingCount')} blocking issue(s).")
 
             # Wait briefly for hero images & fonts to load
             page.evaluate("() => document.fonts ? document.fonts.ready : Promise.resolve()")
             page.wait_for_timeout(1400)
 
             # Snap crisp thumbnail first!
-            page.evaluate("() => window.WONDERKIDS_STUDIO.renderThumbnail()")
+            page.evaluate("() => (window.ASK_KIDS_STUDIO || window.WONDERKIDS_STUDIO).renderThumbnail()")
             page.wait_for_timeout(600)
             page.screenshot(path=str(thumb_path))
             print(f"Saved thumbnail -> {thumb_path.name}")
@@ -512,7 +585,7 @@ def record_video(
             # Reset to intro slide for video capture
             page.evaluate(
                 """(opts) => {
-                    window.WONDERKIDS_STUDIO.configure(opts);
+                    (window.ASK_KIDS_STUDIO || window.WONDERKIDS_STUDIO).configure(opts);
                 }""",
                 {"template": template, "aspect": aspect, "theme": theme, "speed": speed, "spell": spell, "facts": facts, "sfxOn": False, "voiceOn": True, "cleanStage": True, "channelName": channel_name},
             )
@@ -543,14 +616,14 @@ def record_video(
             cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 90, "maxWidth": width, "maxHeight": height, "everyNthFrame": 1})
 
             record_t0 = time.monotonic()
-            page.evaluate("() => window.WONDERKIDS_STUDIO.playShow()")
+            page.evaluate("() => (window.ASK_KIDS_STUDIO || window.WONDERKIDS_STUDIO).playShow()")
             print(f"Recording '{pack['title']}' [{template}, {aspect}, {width}x{height}, voice={voice}] ...")
 
             # Poll completion generously (up to 15 min)
             deadline = time.monotonic() + 900
             last_idx = -1
             while time.monotonic() < deadline:
-                st = page.evaluate("() => window.WONDERKIDS_STUDIO.getState()")
+                st = page.evaluate("() => (window.ASK_KIDS_STUDIO || window.WONDERKIDS_STUDIO).getState()")
                 if st["slideIndex"] != last_idx:
                     last_idx = st["slideIndex"]
                     print(f"  Slide {st['slideIndex'] + 1}/{st['slideCount']}...")
@@ -558,7 +631,8 @@ def record_video(
                     break
                 page.wait_for_timeout(400)
 
-            page.wait_for_timeout(900)
+            page.wait_for_timeout(140)
+            executed_manifest = page.evaluate("() => { const api = window.ASK_KIDS_STUDIO || window.WONDERKIDS_STUDIO; return api.getExportManifest ? api.getExportManifest() : null; }")
             cdp.send("Page.stopScreencast")
             total_dur = max(2.0, (time.monotonic() - (first_frame_ts or record_t0)))
             browser.close()
@@ -611,12 +685,25 @@ def record_video(
         ])
         print("Muxing H.264/AAC MP4 with FFmpeg...")
         subprocess.run(cmd, check=True)
+        # Sync SEO & sidecar JSON STRICTLY from the executed timeline and actual rendered duration
+        generate_seo_file(
+            pack,
+            template,
+            aspect,
+            seo_path,
+            out_meta_json=meta_path,
+            thumb_path=thumb_path,
+            video_path=output_mp4,
+            executed_manifest=executed_manifest,
+            actual_duration_s=total_dur,
+        )
         size_mb = output_mp4.stat().st_size / (1024 * 1024)
         print(f"DONE! Video: {output_mp4} ({size_mb:.2f} MB, {total_dur:.1f}s)")
         return {
             "video": str(output_mp4),
             "thumbnail": str(thumb_path),
             "seo": str(seo_path),
+            "meta": str(meta_path),
             "duration_s": round(total_dur, 1),
             "size_mb": round(size_mb, 2),
         }
@@ -636,7 +723,7 @@ def run_batch(args) -> None:
         ("herbivores.json", "shorts", "9:16", "jungle"),
         ("vegetables.json", "spell", "16:9", "meadow"),
     ]
-    print(f"Batch producing {len(jobs)} WonderKids shows...")
+    print(f"Batch producing {len(jobs)} ASK Kids shows...")
     for i, (fname, tpl, asp, thm) in enumerate(jobs):
         pack = load_pack_file(DATA_DIR / fname, limit=args.limit)
         voice = EDGE_VOICES[i % len(EDGE_VOICES)]
@@ -659,14 +746,14 @@ def run_batch(args) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="WonderKids Studio Automated HD Video Production House")
+    parser = argparse.ArgumentParser(description="ASK Kids Automated HD Video Production House")
     parser.add_argument("--input", "-i", type=str, help="Path to JSON or CSV pack file")
     parser.add_argument("--output", "-o", type=str, help="Output MP4 path (optional)")
     parser.add_argument("--template", "-t", choices=["showcase", "quiz", "sort", "spell", "shorts", "grid"], default="showcase")
     parser.add_argument("--aspect", "-a", choices=["16:9", "9:16"], default="16:9")
     parser.add_argument("--theme", choices=[""] + THEMES, default="")
     parser.add_argument("--title", type=str, default=None, help="Override show title")
-    parser.add_argument("--channel", type=str, default="WonderKids Studio")
+    parser.add_argument("--channel", type=str, default="ASK Kids")
     parser.add_argument("--voice", type=str, default="en-US-AnaNeural")
     parser.add_argument("--edge-rate", type=int, default=0, help="Edge TTS speed percent (e.g. -5 or +10)")
     parser.add_argument("--speed", type=float, default=1.0, help="Show pacing multiplier")

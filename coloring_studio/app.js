@@ -20,12 +20,198 @@ const DEFAULT_CHAR_PHRASES = {
   '9': 'N, I, N, E, Nine', '10': 'T, E, N, Ten', '0': 'Z, E, R, O, Zero'
 };
 
+// Verified inline SVG artwork library (guaranteed crisp across Windows, macOS & headless Chromium)
+const CUSTOM_SVG_ASSETS = {
+  nest: {
+    id: 'svg:nest',
+    label: 'Nest with eggs',
+    svg: `<svg class="reward-svg" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bird Nest">
+      <ellipse cx="64" cy="96" rx="46" ry="12" fill="#92400E" opacity="0.22"/>
+      <!-- Back twigs rim -->
+      <path d="M18 68 C22 44, 106 44, 110 68 C102 82, 26 82, 18 68 Z" fill="#78350F" stroke="#451A03" stroke-width="4"/>
+      <ellipse cx="64" cy="66" rx="40" ry="16" fill="#B45309"/>
+      <!-- Soft inner lining -->
+      <ellipse cx="64" cy="66" rx="33" ry="12" fill="#D97706"/>
+      <!-- 3 pastel robin eggs -->
+      <g transform="rotate(-14 48 56)">
+        <ellipse cx="48" cy="56" rx="13" ry="17" fill="#7DD3FC" stroke="#0369A1" stroke-width="3"/>
+        <ellipse cx="44" cy="50" rx="3.5" ry="6" fill="#E0F2FE" opacity="0.8"/>
+      </g>
+      <g transform="rotate(14 80 56)">
+        <ellipse cx="80" cy="56" rx="13" ry="17" fill="#BAE6FD" stroke="#0369A1" stroke-width="3"/>
+        <ellipse cx="76" cy="50" rx="3.5" ry="6" fill="#FFFFFF" opacity="0.75"/>
+      </g>
+      <ellipse cx="64" cy="52" rx="14" ry="18" fill="#A5F3FC" stroke="#0E7490" stroke-width="3"/>
+      <ellipse cx="59" cy="45" rx="3.8" ry="6.5" fill="#FFFFFF" opacity="0.85"/>
+      <!-- Front woven nest bowl -->
+      <path d="M16 66 C20 100, 108 100, 112 66 C98 78, 30 78, 16 66 Z" fill="#92400E" stroke="#451A03" stroke-width="4" stroke-linejoin="round"/>
+      <!-- Twig weave highlights -->
+      <path d="M24 76 Q64 88 104 76" fill="none" stroke="#D97706" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M30 85 Q64 95 98 85" fill="none" stroke="#78350F" stroke-width="4" stroke-linecap="round"/>
+      <path d="M22 70 Q42 78 62 73" fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
+      <path d="M68 78 Q88 78 106 70" fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
+      <line x1="12" y1="62" x2="32" y2="70" stroke="#78350F" stroke-width="4" stroke-linecap="round"/>
+      <line x1="116" y1="60" x2="96" y2="69" stroke="#78350F" stroke-width="4" stroke-linecap="round"/>
+      <!-- Fresh leaf sprig -->
+      <path d="M104 60 C114 48, 124 44, 122 36 C112 36, 104 46, 104 60 Z" fill="#22C55E" stroke="#15803D" stroke-width="2.5" stroke-linejoin="round"/>
+    </svg>`
+  },
+  xylophone: {
+    id: 'svg:xylophone',
+    label: 'Rainbow xylophone with mallets',
+    svg: `<svg class="reward-svg" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Xylophone">
+      <!-- Wooden base rails -->
+      <path d="M12 52 L116 62" stroke="#92400E" stroke-width="8" stroke-linecap="round"/>
+      <path d="M12 88 L116 78" stroke="#92400E" stroke-width="8" stroke-linecap="round"/>
+      <!-- Rainbow tuned bars (longest left to shortest right) -->
+      <rect x="14" y="34" width="14" height="70" rx="6" fill="#EF4444" stroke="#7F1D1D" stroke-width="3"/>
+      <rect x="31" y="39" width="14" height="60" rx="6" fill="#F97316" stroke="#9A3412" stroke-width="3"/>
+      <rect x="48" y="44" width="14" height="50" rx="6" fill="#FACC15" stroke="#854D0E" stroke-width="3"/>
+      <rect x="65" y="49" width="14" height="40" rx="6" fill="#22C55E" stroke="#14532D" stroke-width="3"/>
+      <rect x="82" y="54" width="14" height="30" rx="6" fill="#3B82F6" stroke="#1E3A8A" stroke-width="3"/>
+      <rect x="99" y="58" width="14" height="22" rx="6" fill="#A855F7" stroke="#581C87" stroke-width="3"/>
+      <!-- Peg dots on bars -->
+      <circle cx="21" cy="52" r="2.6" fill="#FEF2F2"/>
+      <circle cx="21" cy="87" r="2.6" fill="#FEF2F2"/>
+      <circle cx="38" cy="54" r="2.6" fill="#FFF7ED"/>
+      <circle cx="38" cy="85" r="2.6" fill="#FFF7ED"/>
+      <circle cx="55" cy="56" r="2.6" fill="#FEFCE8"/>
+      <circle cx="55" cy="83" r="2.6" fill="#FEFCE8"/>
+      <circle cx="72" cy="58" r="2.6" fill="#F0FDF4"/>
+      <circle cx="72" cy="81" r="2.6" fill="#F0FDF4"/>
+      <circle cx="89" cy="60" r="2.6" fill="#EFF6FF"/>
+      <circle cx="89" cy="79" r="2.6" fill="#EFF6FF"/>
+      <circle cx="106" cy="62" r="2.4" fill="#FAF5FF"/>
+      <circle cx="106" cy="76" r="2.4" fill="#FAF5FF"/>
+      <!-- Two crossed mallets -->
+      <line x1="28" y1="24" x2="72" y2="108" stroke="#78350F" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="26" cy="21" r="7" fill="#38BDF8" stroke="#0C4A6E" stroke-width="2.5"/>
+      <line x1="94" y1="28" x2="54" y2="108" stroke="#78350F" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="96" cy="25" r="7" fill="#FB7185" stroke="#881337" stroke-width="2.5"/>
+    </svg>`
+  }
+};
+
+// Default asset mapping: N uses real Nest SVG (never blank □ glyph); X uses real Xylophone SVG (never piano 🎹)
 const DEFAULT_CHAR_EMOJIS = {
   A: '🍎', B: '⚽', C: '🐱', D: '🐶', E: '🐘', F: '🐟', G: '🍇', H: '🎩', I: '🍦', J: '🧃',
-  K: '🪁', L: '🦁', M: '🥭', N: '🪺', O: '🍊', P: '🦜', Q: '👑', R: '🐰', S: '☀️', T: '🐯',
-  U: '☂️', V: '🚐', W: '⌚', X: '🎹', Y: '🐂', Z: '🦓',
+  K: '🪁', L: '🦁', M: '🥭', N: 'svg:nest', O: '🍊', P: '🦜', Q: '👑', R: '🐰', S: '☀️', T: '🐯',
+  U: '☂️', V: '🚐', W: '⌚', X: 'svg:xylophone', Y: '🐂', Z: '🦓',
   '1': '1️⃣', '2': '2️⃣', '3': '3️⃣', '4': '4️⃣', '5': '5️⃣', '6': '6️⃣', '7': '7️⃣', '8': '8️⃣', '9': '9️⃣', '10': '🔟', '0': '0️⃣'
 };
+
+// Forbidden / broken icon mappings caught by fail-fast validator
+const FORBIDDEN_ASSET_MAP = {
+  N: ['🪺', '□', '?', ''],
+  X: ['🎹', '🎼', '□', '?', '']
+};
+
+// Centralized Pronunciation & Guardrail Dictionary (decouples display labels from spoken TTS)
+const TTS_PRONUNCIATION_DICT = {
+  A: { display: 'A for Apple', spoken: 'A for Apple', forbiddenPatterns: [/orange\s+color\s+f\s+for\s+apple/i, /\bf\s+for\s+apple\b/i] },
+  S: { display: 'S for Sun', spoken: 'S for Sun', forbiddenPatterns: [/\bsunday\b/i] },
+  '1': { display: 'One', spoken: 'One' },
+  '9': { display: 'Nine', spoken: 'Nine' },
+  '10': { display: 'Ten', spoken: 'Ten' },
+  '11': { display: 'Eleven', spoken: 'Eleven' },
+  '14': { display: 'Fourteen', spoken: 'Fourteen' }
+};
+
+const COLOR_TTS_DICT = {
+  Teal: { display: 'Teal', spoken: 'Teal', forbiddenPatterns: [/\btill\b/i] }
+};
+
+function sanitizeTtsText(text, token = '') {
+  let clean = String(text || '').replace(/\s+/g, ' ').trim();
+  const key = String(token || '').toUpperCase();
+  // Remove accidental consecutive duplicate words (stuttered loops like "apple apple")
+  clean = clean.replace(/\b([a-zA-Z]{2,})\s+\1\b/gi, '$1');
+  // Explicit guardrails
+  if (key === 'S' && /\bsunday\b/i.test(clean)) {
+    clean = clean.replace(/S\s+for\s+Sunday/gi, 'S for Sun').replace(/\bsunday\b/gi, 'Sun');
+  }
+  if (key === 'A' && (/orange\s+color\s+f\s+for\s+apple/i.test(clean) || /\bf\s+for\s+apple\b/i.test(clean))) {
+    clean = 'A for Apple';
+  }
+  // Standardize Teal so it is never mangled into "till"
+  clean = clean.replace(/\btill\s+color\b/gi, 'Teal color');
+  return clean;
+}
+
+function getSpokenColorPhrase(colorName) {
+  const raw = String(colorName || '').trim();
+  if (!raw) return '';
+  const entry = COLOR_TTS_DICT[raw];
+  const spokenName = entry ? entry.spoken : raw;
+  return `${spokenName} color`;
+}
+
+function getDisplayLabel(token) {
+  const key = String(token || '').toUpperCase();
+  if (CHAR_PHRASES[key]) {
+    if (/^\d+$/.test(key)) {
+      const parts = CHAR_PHRASES[key].split(',').map((s) => s.trim()).filter(Boolean);
+      return parts.length ? parts[parts.length - 1] : CHAR_PHRASES[key];
+    }
+    return CHAR_PHRASES[key];
+  }
+  if (/^\d+$/.test(key)) return numberToWords(Number(key));
+  return key;
+}
+
+function resolveAssetSpec(token) {
+  const key = String(token || '').toUpperCase();
+  const raw = String(getItemEmoji(key) || '').trim();
+  if (raw.startsWith('svg:')) {
+    const svgKey = raw.slice(4).toLowerCase();
+    const def = CUSTOM_SVG_ASSETS[svgKey];
+    if (def) {
+      return { id: def.id, type: 'svg', value: svgKey, label: def.label, svg: def.svg, raw };
+    }
+    return { id: `missing:${raw}`, type: 'missing', value: '', label: 'Missing SVG', svg: '', raw };
+  }
+  if (/^(data:image\/|https?:\/\/|\.\/|\.\.\/)/.test(raw)) {
+    return { id: `img:${raw.slice(0, 64)}`, type: 'image', value: raw, label: `Image (${key})`, svg: '', raw };
+  }
+  if (!raw) {
+    return { id: `missing:${key}`, type: 'missing', value: '', label: 'Missing icon', svg: '', raw: '' };
+  }
+  return { id: `emoji:${raw}`, type: 'emoji', value: raw, label: raw, svg: '', raw };
+}
+
+function renderAssetMarkup(tokenOrSpec) {
+  const spec = typeof tokenOrSpec === 'object' && tokenOrSpec && tokenOrSpec.type
+    ? tokenOrSpec
+    : resolveAssetSpec(tokenOrSpec);
+  if (spec.type === 'svg' && spec.svg) return spec.svg;
+  if (spec.type === 'image' && spec.value) {
+    return `<img class="reward-svg" src="${spec.value}" alt="${spec.label}" style="object-fit:contain;" />`;
+  }
+  return spec.value || '⚠️';
+}
+
+function fillRewardElement(el, token) {
+  const spec = resolveAssetSpec(token);
+  if (spec.type === 'svg' && spec.svg) {
+    el.innerHTML = spec.svg;
+    el.setAttribute('data-asset-id', spec.id);
+    return spec;
+  }
+  if (spec.type === 'image' && spec.value) {
+    const img = document.createElement('img');
+    img.className = 'reward-svg';
+    img.src = spec.value;
+    img.alt = spec.label;
+    img.style.objectFit = 'contain';
+    el.innerHTML = '';
+    el.appendChild(img);
+    el.setAttribute('data-asset-id', spec.id);
+    return spec;
+  }
+  el.textContent = spec.value || '';
+  el.setAttribute('data-asset-id', spec.id);
+  return spec;
+}
 
 const NUMBER_REWARD_EMOJIS = ['⭐', '🌟', '🎈', '🎉', '🏆', '✨'];
 
@@ -129,6 +315,26 @@ const uploadOutlineInput = document.getElementById('upload-outline-input');
 const clearOutlineBtn = document.getElementById('clear-outline-btn');
 const autoPlayBtn = document.getElementById('auto-play-btn');
 const recordVideoBtn = document.getElementById('record-video-btn');
+const preflightBtn = document.getElementById('preflight-btn');
+const exportModeBtn = document.getElementById('export-mode-btn');
+const showUiCaptureCheckbox = document.getElementById('show-ui-capture-checkbox');
+const exportSidecarBtn = document.getElementById('export-sidecar-btn');
+const exportExitHint = document.getElementById('export-exit-hint');
+const preflightBanner = document.getElementById('preflight-banner');
+const preflightBannerText = document.getElementById('preflight-banner-text');
+const preflightBannerOpenBtn = document.getElementById('preflight-banner-open-btn');
+const preflightBannerDismissBtn = document.getElementById('preflight-banner-dismiss-btn');
+const preflightModal = document.getElementById('preflight-modal');
+const closePreflightBtn = document.getElementById('close-preflight-btn');
+const preflightDoneBtn = document.getElementById('preflight-done-btn');
+const preflightSummary = document.getElementById('preflight-summary');
+const preflightTableBody = document.getElementById('preflight-table-body');
+const preflightPlayAllBtn = document.getElementById('preflight-play-all-btn');
+const preflightStopAudioBtn = document.getElementById('preflight-stop-audio-btn');
+const preflightAutofixBtn = document.getElementById('preflight-autofix-btn');
+const preflightRecheckBtn = document.getElementById('preflight-recheck-btn');
+const preflightExportSidecarBtn = document.getElementById('preflight-export-sidecar-btn');
+const calloutHudDock = document.getElementById('callout-hud-dock');
 const voiceToggleBtn = document.getElementById('voice-toggle-btn');
 const voiceSelect = document.getElementById('voice-select');
 const spellCheckbox = document.getElementById('spell-checkbox');
@@ -277,7 +483,12 @@ try {
   if (raw) {
     const parsed = JSON.parse(raw);
     if (parsed.phrases) CHAR_PHRASES = { ...DEFAULT_CHAR_PHRASES, ...parsed.phrases };
-    if (parsed.emojis) CHAR_EMOJIS = { ...DEFAULT_CHAR_EMOJIS, ...parsed.emojis };
+    if (parsed.emojis) {
+      CHAR_EMOJIS = { ...DEFAULT_CHAR_EMOJIS, ...parsed.emojis };
+      // Upgrade stale broken/wrong defaults automatically (N blank nest glyph, X piano glyph)
+      if (FORBIDDEN_ASSET_MAP.N.includes(CHAR_EMOJIS.N)) CHAR_EMOJIS.N = DEFAULT_CHAR_EMOJIS.N;
+      if (FORBIDDEN_ASSET_MAP.X.includes(CHAR_EMOJIS.X)) CHAR_EMOJIS.X = DEFAULT_CHAR_EMOJIS.X;
+    }
     if (typeof parsed.threshold === 'number') completionThreshold = parsed.threshold;
     if (typeof parsed.autoSpeed === 'number') autoSpeed = parsed.autoSpeed;
     if (typeof parsed.traceBorderFirst === 'boolean') traceBorderFirst = parsed.traceBorderFirst;
@@ -309,6 +520,10 @@ const state = {
   voiceEnabled: true,
   spellEnabled: true,
   announceColor: true,
+  exportMode: false,
+  manualExportMode: false,
+  showUIInCapture: false,
+  preRollMs: 250,
   uploadedImage: null,
   customSequence: null,
   charRegions: []
@@ -336,6 +551,12 @@ let isRecording = false;
 let recTimerInterval = null;
 let recStartTime = 0;
 let recEstimatedSec = 180;
+let activeUtteranceId = 0;
+let executedTimeline = [];
+let timelineRunStartMs = 0;
+let timelineRunEndMs = 0;
+let lastPreflightReport = null;
+let isPreflightAuditioning = false;
 
 // Exact supported weights for each Google Font so canvas never falls back to a boxy font
 const FONT_WEIGHTS = {
@@ -353,7 +574,35 @@ function formatTimeMMSS(totalSec) {
   return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
 }
 
+function isCleanCaptureActive() {
+  return (state.exportMode || isRecording) && !state.showUIInCapture;
+}
+
+function applyExportModeUI() {
+  document.body.classList.toggle('export-mode', Boolean(state.exportMode));
+  document.body.classList.toggle('manual-export', Boolean(state.exportMode && state.manualExportMode));
+  document.body.classList.toggle('show-ui-capture', Boolean(state.showUIInCapture));
+  document.body.classList.toggle('is-recording', Boolean(isRecording));
+  if (showUiCaptureCheckbox) showUiCaptureCheckbox.checked = Boolean(state.showUIInCapture);
+  if (exportModeBtn) {
+    exportModeBtn.textContent = state.exportMode ? '✓ Export Mode ON' : '📺 Export Mode';
+  }
+  if (isCleanCaptureActive()) {
+    toastMsg.classList.remove('show');
+    clearTimeout(toastTimer);
+    recStatusPill.classList.add('hidden');
+    brushCursor.style.display = 'none';
+    if (preflightBanner) preflightBanner.classList.add('hidden');
+  }
+  resizeCanvases(true);
+}
+
 function showToast(msg) {
+  // Always suppress toasts during clean export/capture mode so they never leak onto video frames
+  if (isCleanCaptureActive()) {
+    console.info('[export-mode suppressed toast]', msg);
+    return;
+  }
   toastMsg.textContent = msg;
   toastMsg.classList.add('show');
   clearTimeout(toastTimer);
@@ -465,16 +714,18 @@ function clearSpeechHighlightTimers() {
   }
 }
 
-function speakAsync(text, onProgress = null) {
+function speakAsync(text, onProgress = null, token = '') {
   return new Promise((resolve) => {
+    const cleanText = sanitizeTtsText(text, token);
     clearSpeechHighlightTimers();
-    if (!state.voiceEnabled || !('speechSynthesis' in window) || !text) {
+    const myUtterId = ++activeUtteranceId;
+    if (!state.voiceEnabled || !('speechSynthesis' in window) || !cleanText) {
       resolve();
       return;
     }
     try {
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
+      const utter = new SpeechSynthesisUtterance(cleanText);
       utter.lang = 'en-US';
       utter.rate = 0.84;
       utter.pitch = 0.96;
@@ -494,7 +745,7 @@ function speakAsync(text, onProgress = null) {
 
       if (typeof onProgress === 'function') {
         utter.onboundary = (ev) => {
-          if (done) return;
+          if (done || myUtterId !== activeUtteranceId) return;
           if (typeof ev.charIndex === 'number') {
             sawNativeBoundary = true;
             clearSpeechHighlightTimers();
@@ -505,8 +756,8 @@ function speakAsync(text, onProgress = null) {
         // Fallback schedule if the active voice never emits onboundary
         let tMs = 150;
         let idx = 0;
-        while (idx < text.length) {
-          const ch = text[idx];
+        while (idx < cleanText.length) {
+          const ch = cleanText[idx];
           if (ch === ',' || ch === '.') {
             tMs += 320;
             idx++;
@@ -515,11 +766,11 @@ function speakAsync(text, onProgress = null) {
             idx++;
           } else {
             const wordStart = idx;
-            while (idx < text.length && text[idx] !== ' ' && text[idx] !== ',' && text[idx] !== '.') idx++;
+            while (idx < cleanText.length && cleanText[idx] !== ' ' && cleanText[idx] !== ',' && cleanText[idx] !== '.') idx++;
             const tokLen = idx - wordStart;
             const fireAt = tMs;
             activeSpeechTimers.push(setTimeout(() => {
-              if (!done && !sawNativeBoundary) onProgress(wordStart);
+              if (!done && !sawNativeBoundary && myUtterId === activeUtteranceId) onProgress(wordStart);
             }, fireAt));
             tMs += Math.max(220, tokLen * 95);
           }
@@ -530,10 +781,10 @@ function speakAsync(text, onProgress = null) {
         if (done) return;
         done = true;
         clearTimeout(safetyTimer);
-        clearSpeechHighlightTimers();
+        if (myUtterId === activeUtteranceId) clearSpeechHighlightTimers();
         resolve();
       };
-      const safetyTimer = setTimeout(finish, Math.max(4500, text.length * 260));
+      const safetyTimer = setTimeout(finish, Math.max(4500, cleanText.length * 260));
       utter.onend = finish;
       utter.onerror = finish;
       window.speechSynthesis.speak(utter);
@@ -936,55 +1187,52 @@ function repositionEmojiRewards() {
   }
 }
 
-function spawnEmojiReward(reg) {
-  const emoji = getItemEmoji(reg.ch);
-  if (!emoji) return;
+function spawnEmojiReward(reg, opts = {}) {
+  const spec = resolveAssetSpec(reg.ch);
+  if (!spec || spec.type === 'missing') return;
   const w = canvasStack.clientWidth;
   const h = canvasStack.clientHeight;
   const el = document.createElement('div');
   el.className = 'emoji-reward';
-  el.textContent = emoji;
+  fillRewardElement(el, reg.ch);
 
-  const bigSize = Math.floor(Math.min(w, h) * 0.42);
   const smallSize = getRewardBadgeSize(reg, w, h);
+  const placedCoords = activeEmojiItems
+    .filter((other) => other.settled && other.pos)
+    .map((other) => other.pos);
+  const pos = computeCornerEmojiPosition(reg, smallSize, placedCoords, w, h);
+
+  // Never flash a giant overlay dead-center over active strokes (e.g., 5 & 6).
+  // Pop directly into its non-overlapping corner slot after the stroke finishes.
+  const bigSize = Math.max(smallSize, Math.round(smallSize * 1.18));
   el.style.fontSize = `${bigSize}px`;
-  el.style.left = `${w / 2}px`;
-  el.style.top = `${h / 2}px`;
-  el.style.transform = 'translate(-50%, -50%) scale(0.2)';
+  el.style.left = `${pos.x}px`;
+  el.style.top = `${pos.y}px`;
+  el.style.transform = 'translate(-50%, -50%) scale(0.15)';
   el.style.opacity = '0';
   emojiLayer.appendChild(el);
 
-  const item = { el, regKey: reg.key, bigSize, settled: false, pos: null };
+  const item = { el, regKey: reg.key, assetId: spec.id, bigSize, settled: true, pos };
   activeEmojiItems.push(item);
 
+  const settleScale = smallSize / bigSize;
   requestAnimationFrame(() => {
-    el.style.transition = 'transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease';
-    el.style.transform = 'translate(-50%, -50%) scale(1)';
+    el.style.transition = 'transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease';
+    el.style.transform = `translate(-50%, -50%) scale(${opts.gentle ? settleScale : 1})`;
     el.style.opacity = '1';
   });
 
-  setTimeout(() => {
-    if (!el.isConnected) return;
-    const liveW = canvasStack.clientWidth;
-    const liveH = canvasStack.clientHeight;
-    const liveReg = state.charRegions.find((r) => r.key === reg.key) || reg;
-    const liveSmall = getRewardBadgeSize(liveReg, liveW, liveH);
-    const placedCoords = activeEmojiItems
-      .filter((other) => other !== item && other.settled && other.pos)
-      .map((other) => other.pos);
-    const pos = computeCornerEmojiPosition(liveReg, liveSmall, placedCoords, liveW, liveH);
-
-    item.settled = true;
-    item.pos = pos;
-    el.style.transition = 'left 0.65s cubic-bezier(0.22, 1, 0.36, 1), top 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)';
-    el.style.left = `${pos.x}px`;
-    el.style.top = `${pos.y}px`;
-    el.style.transform = `translate(-50%, -50%) scale(${liveSmall / bigSize})`;
-  }, 900);
+  if (!opts.gentle) {
+    setTimeout(() => {
+      if (!el.isConnected) return;
+      el.style.transition = 'transform 0.28s ease-out';
+      el.style.transform = `translate(-50%, -50%) scale(${settleScale})`;
+    }, 380);
+  }
 }
 
 function checkCompletionRewards(reg) {
-  if (!reg || completedKeys.has(reg.key)) return;
+  if (!reg || completedKeys.has(reg.key) || isAutoPlaying) return;
   const sx = Math.max(0, Math.floor(reg.x1));
   const sy = Math.max(0, Math.floor(reg.y1));
   const sw = Math.min(maskCanvas.width - sx, Math.ceil(reg.x2 - reg.x1));
@@ -1067,17 +1315,19 @@ function getCanvasPoint(ev) {
 }
 
 function positionSpellingBadge(item, reg, w, h) {
+  // Callouts are docked cleanly inside #callout-hud-dock below the drawing canvas
+  // so they NEVER occlude active brush strokes on any letter/number layout.
   const { el, displayChars } = item;
   const isPortrait = h > w * 1.15;
-  const maxWidth = Math.max(110, (reg.charGap || reg.fontSize * 0.95) * 0.9);
+  const dockWidth = Math.max(240, (calloutHudDock ? calloutHudDock.clientWidth : w) - 36);
+  const activeCount = Math.max(1, state.charRegions.length || 1);
+  const slotWidth = Math.max(120, Math.floor((dockWidth - (activeCount - 1) * 12) / activeCount));
   const slotCount = Math.max(2, displayChars.length);
-  const isMultiLine = (reg.lineCount || 1) > 1;
-  const maxTile = (isMultiLine && !isPortrait) ? 32 : (isPortrait && isMultiLine ? 46 : (isPortrait ? 92 : 52));
-  const minTile = isMultiLine ? 16 : 24;
+  const maxTile = isPortrait ? 64 : 44;
+  const minTile = 20;
 
-  // Scale tiles so even long words like XYLOPHONE or UMBRELLA fit neatly inside the character column
-  let tileSize = Math.floor((maxWidth - 28) / (slotCount * 1.18));
-  tileSize = Math.max(minTile, Math.min(maxTile, Math.round(reg.fontSize * (isMultiLine ? 0.14 : (isPortrait ? 0.135 : 0.135))), tileSize));
+  let tileSize = Math.floor((slotWidth - 28) / (slotCount * 1.18));
+  tileSize = Math.max(minTile, Math.min(maxTile, tileSize));
   const tileGap = Math.max(3, Math.round(tileSize * 0.16));
   const tileFont = Math.max(11, Math.round(tileSize * 0.56));
   const padX = Math.max(8, Math.round(tileSize * 0.28));
@@ -1088,15 +1338,8 @@ function positionSpellingBadge(item, reg, w, h) {
   el.style.setProperty('--tile-font', `${tileFont}px`);
   el.style.setProperty('--row-pad-x', `${padX}px`);
   el.style.setProperty('--row-pad-y', `${padY}px`);
-
-  const badgeHeight = tileSize + padY * 2 + 4;
-  const topOffset = isMultiLine ? Math.max(4, reg.fontSize * 0.04) : Math.max(16, Math.min(44, h * 0.045));
-  const rawTop = reg.y2 + topOffset;
-  const clampedTop = Math.min(h - badgeHeight - 10, rawTop);
-  const clampedLeft = Math.max(maxWidth * 0.5 + 8, Math.min(w - maxWidth * 0.5 - 8, reg.centerX));
-
-  el.style.left = `${clampedLeft}px`;
-  el.style.top = `${clampedTop}px`;
+  el.style.left = '';
+  el.style.top = '';
 }
 
 function repositionSpellingBadges() {
@@ -1182,17 +1425,19 @@ function speakCharacterDictation(reg, accentHex) {
   const chUpper = reg.ch.toUpperCase();
   const basePhrase = getItemPhrase(chUpper);
   const info = parseSpellingInfo(chUpper, basePhrase);
+  const safeSpoken = sanitizeTtsText(info.fullText, chUpper);
   const badgeItem = createOrUpdateSpellingBadge(reg, info, accentHex);
 
-  return speakAsync(info.fullText, (charIndex) => {
+  return speakAsync(safeSpoken, (charIndex) => {
     applySpellingHighlight(badgeItem, info, charIndex);
-  }).then(() => {
+  }, chUpper).then(() => {
     if (badgeItem && badgeItem.el.isConnected) {
       badgeItem.tiles.forEach((tile) => {
         tile.classList.remove('is-active', 'is-done');
         tile.classList.add('is-word-complete');
       });
     }
+    return safeSpoken;
   });
 }
 
@@ -1221,9 +1466,13 @@ function startDraw(ev) {
 
 function moveDraw(ev) {
   const pt = getCanvasPoint(ev);
-  brushCursor.style.display = 'block';
-  brushCursor.style.left = `${pt.clientX}px`;
-  brushCursor.style.top = `${pt.clientY}px`;
+  if (!isCleanCaptureActive()) {
+    brushCursor.style.display = 'block';
+    brushCursor.style.left = `${pt.clientX}px`;
+    brushCursor.style.top = `${pt.clientY}px`;
+  } else {
+    brushCursor.style.display = 'none';
+  }
   if (!isDrawing || isAutoPlaying) return;
   ev.preventDefault();
   drawSegment(lastPoint, pt);
@@ -1276,13 +1525,13 @@ modeAbcBtn.addEventListener('click', () => {
   state.mode = 'ABC'; state.groupIndex = 0; state.uploadedImage = null; clearOutlineBtn.classList.add('hidden');
   modeAbcBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-amber-950 shadow-sm transition';
   mode123Btn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white hover:bg-amber-100 text-slate-700 transition';
-  resetCanvasState(); renderLetterLayers();
+  resetCanvasState(); renderLetterLayers(); runPreflightValidation();
 });
 mode123Btn.addEventListener('click', () => {
   state.mode = '123'; state.groupIndex = 0; state.uploadedImage = null; clearOutlineBtn.classList.add('hidden');
   mode123Btn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-amber-950 shadow-sm transition';
   modeAbcBtn.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white hover:bg-amber-100 text-slate-700 transition';
-  resetCanvasState(); renderLetterLayers();
+  resetCanvasState(); renderLetterLayers(); runPreflightValidation();
 });
 applyCustomBtn.addEventListener('click', () => {
   state.customTop = customTopInput.value.trim().toUpperCase();
@@ -1463,11 +1712,362 @@ function selectColorByGlobalIndex(idx) {
   activeColorLabel.textContent = c.name;
   cursorBristleFill.setAttribute('fill', c.hex);
   buildPalette();
-  return state.announceColor ? speakAsync(`${c.name} color`) : Promise.resolve();
+  const colorSpeech = getSpokenColorPhrase(c.name);
+  return state.announceColor
+    ? speakAsync(colorSpeech).then(() => new Promise((r) => setTimeout(r, 140)))
+    : Promise.resolve();
 }
 
+function getActiveQueueTokens() {
+  return getSequenceGroups().flat();
+}
+
+function detectGlyphBlank(glyph) {
+  try {
+    const c = document.createElement('canvas');
+    c.width = 48;
+    c.height = 48;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 48, 48);
+    ctx.font = '34px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(glyph, 24, 26);
+    const data = ctx.getImageData(0, 0, 48, 48).data;
+    let nonEmpty = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] > 20) nonEmpty++;
+    }
+    return nonEmpty < 10;
+  } catch {
+    return false;
+  }
+}
+
+function runPreflightValidation(tokens = null) {
+  const queue = Array.isArray(tokens) && tokens.length ? tokens : getActiveQueueTokens();
+  const items = [];
+  let blockingCount = 0;
+  let warningCount = 0;
+
+  for (const rawTok of queue) {
+    const tok = String(rawTok || '').toUpperCase();
+    const spec = resolveAssetSpec(tok);
+    const basePhrase = getItemPhrase(tok);
+    const displayLabel = getDisplayLabel(tok);
+    const rawSpoken = formatPhraseWithSpelling(tok, basePhrase);
+    const sanitizedSpoken = sanitizeTtsText(rawSpoken, tok);
+    const issues = [];
+    let severity = 'pass';
+
+    // 1. Asset integrity check
+    if (spec.type === 'missing' || !spec.value) {
+      issues.push('Missing asset / placeholder fallback');
+      severity = 'block';
+    } else if (FORBIDDEN_ASSET_MAP[tok] && FORBIDDEN_ASSET_MAP[tok].includes(spec.raw)) {
+      issues.push(`Forbidden/wrong icon "${spec.raw}" for ${tok}`);
+      severity = 'block';
+    } else if (spec.type === 'emoji' && detectGlyphBlank(spec.value)) {
+      issues.push(`Emoji "${spec.value}" appears blank/tofu in this browser font`);
+      severity = 'block';
+    }
+
+    // 2. TTS pronunciation guardrail check
+    if (!sanitizedSpoken || !basePhrase.trim()) {
+      issues.push('Empty TTS phrase');
+      severity = 'block';
+    } else {
+      const rule = TTS_PRONUNCIATION_DICT[tok];
+      if (rule && Array.isArray(rule.forbiddenPatterns)) {
+        for (const pat of rule.forbiddenPatterns) {
+          if (pat.test(basePhrase) || pat.test(rawSpoken)) {
+            issues.push(`TTS mismatch (expected "${rule.spoken}")`);
+            severity = 'block';
+          }
+        }
+      }
+      if (/\b([a-zA-Z]{2,})\s+\1\b/i.test(rawSpoken)) {
+        issues.push('Duplicate/stuttered word detected in TTS script');
+        if (severity === 'pass') severity = 'warn';
+      }
+      if (/\btill\s+color\b/i.test(rawSpoken)) {
+        issues.push('ASR ambiguity: "till" detected (standardize to "Teal")');
+        severity = 'block';
+      }
+    }
+
+    if (severity === 'block') blockingCount++;
+    else if (severity === 'warn') warningCount++;
+
+    items.push({
+      token: tok,
+      assetId: spec.id,
+      assetType: spec.type,
+      assetSpec: spec,
+      displayLabel,
+      spokenScript: sanitizedSpoken,
+      rawSpoken,
+      severity,
+      issues
+    });
+  }
+
+  // Also check color TTS names for ASR ambiguity
+  const colorIssues = [];
+  for (const c of ALL_COLORS) {
+    const rule = COLOR_TTS_DICT[c.name];
+    if (rule && rule.forbiddenPatterns) {
+      for (const pat of rule.forbiddenPatterns) {
+        if (pat.test(getSpokenColorPhrase(c.name))) {
+          colorIssues.push(`Color "${c.name}" triggers forbidden TTS pattern`);
+          blockingCount++;
+        }
+      }
+    }
+  }
+
+  const report = {
+    checkedAt: new Date().toISOString(),
+    mode: state.mode,
+    queueLength: queue.length,
+    blockingCount,
+    warningCount,
+    ok: blockingCount === 0,
+    colorIssues,
+    items
+  };
+  lastPreflightReport = report;
+  updatePreflightBanner(report);
+  return report;
+}
+
+function updatePreflightBanner(report) {
+  if (!preflightBanner || !preflightBannerText) return;
+  if (isCleanCaptureActive() || !report || (report.blockingCount === 0 && report.warningCount === 0)) {
+    preflightBanner.classList.add('hidden');
+    return;
+  }
+  const parts = [];
+  if (report.blockingCount) parts.push(`${report.blockingCount} blocking`);
+  if (report.warningCount) parts.push(`${report.warningCount} warning`);
+  const firstProblem = report.items.find((it) => it.issues.length);
+  const sample = firstProblem ? ` (e.g. ${firstProblem.token}: ${firstProblem.issues[0]})` : '';
+  preflightBannerText.textContent = `⚠️ Preflight found ${parts.join(', ')} issue(s)${sample}`;
+  preflightBanner.classList.remove('hidden');
+}
+
+function autoFixPreflightIssues() {
+  let fixed = 0;
+  if (FORBIDDEN_ASSET_MAP.N.includes(CHAR_EMOJIS.N) || !CHAR_EMOJIS.N) {
+    CHAR_EMOJIS.N = DEFAULT_CHAR_EMOJIS.N;
+    fixed++;
+  }
+  if (FORBIDDEN_ASSET_MAP.X.includes(CHAR_EMOJIS.X) || !CHAR_EMOJIS.X) {
+    CHAR_EMOJIS.X = DEFAULT_CHAR_EMOJIS.X;
+    fixed++;
+  }
+  for (const [k, rule] of Object.entries(TTS_PRONUNCIATION_DICT)) {
+    if (CHAR_PHRASES[k] && rule.forbiddenPatterns) {
+      const bad = rule.forbiddenPatterns.some((pat) => pat.test(CHAR_PHRASES[k]));
+      if (bad) {
+        CHAR_PHRASES[k] = DEFAULT_CHAR_PHRASES[k] || rule.spoken;
+        fixed++;
+      }
+    }
+  }
+  Object.keys(CHAR_PHRASES).forEach((k) => {
+    const cleaned = sanitizeTtsText(CHAR_PHRASES[k], k);
+    if (cleaned !== CHAR_PHRASES[k]) {
+      CHAR_PHRASES[k] = cleaned;
+      fixed++;
+    }
+  });
+  const report = runPreflightValidation();
+  renderPreflightModal(report);
+  showToast(fixed ? `Fixed ${fixed} asset/TTS issue(s)!` : 'All assets & TTS phrases look clean!');
+}
+
+function renderPreflightModal(report) {
+  if (!preflightTableBody || !preflightSummary) return;
+  const statusColor = report.blockingCount > 0 ? 'text-rose-700' : report.warningCount > 0 ? 'text-amber-700' : 'text-emerald-700';
+  preflightSummary.className = `text-xs font-extrabold ${statusColor}`;
+  preflightSummary.textContent = report.blockingCount > 0
+    ? `BLOCKED: ${report.blockingCount} blocking issue(s), ${report.warningCount} warning(s) across ${report.queueLength} queued items.`
+    : report.warningCount > 0
+      ? `READY WITH WARNINGS: ${report.warningCount} warning(s) across ${report.queueLength} queued items.`
+      : `PASS: All ${report.queueLength} queued items verified (assets + TTS).`;
+
+  preflightTableBody.innerHTML = '';
+  report.items.forEach((it) => {
+    const badgeCls = it.severity === 'block'
+      ? 'bg-rose-100 text-rose-800 border-rose-300'
+      : it.severity === 'warn'
+        ? 'bg-amber-100 text-amber-800 border-amber-300'
+        : 'bg-emerald-100 text-emerald-800 border-emerald-300';
+    const badgeText = it.severity === 'block' ? 'BLOCK' : it.severity === 'warn' ? 'WARN' : 'PASS';
+    const issueHtml = it.issues.length
+      ? `<div class="text-[10px] font-bold text-rose-600 mt-0.5">${it.issues.join(' • ')}</div>`
+      : '';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="py-1.5 font-black text-slate-800">${it.token}</td>
+      <td class="py-1.5 text-center"><div class="w-8 h-8 mx-auto flex items-center justify-center text-xl">${renderAssetMarkup(it.assetSpec)}</div></td>
+      <td class="py-1.5 font-mono text-[11px] text-slate-600">${it.assetId}</td>
+      <td class="py-1.5 font-bold text-slate-800">${it.displayLabel}${issueHtml}</td>
+      <td class="py-1.5 text-slate-600">${it.spokenScript}</td>
+      <td class="py-1.5 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-black border ${badgeCls}">${badgeText}</span></td>
+      <td class="py-1.5 text-center"><button data-pf-hear="${it.token}" class="px-2 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-800 font-bold">🔊</button></td>
+    `;
+    preflightTableBody.appendChild(tr);
+  });
+
+  preflightTableBody.querySelectorAll('button[data-pf-hear]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tok = btn.getAttribute('data-pf-hear');
+      const item = report.items.find((r) => r.token === tok);
+      if (item) speakAsync(item.spokenScript, null, tok);
+    });
+  });
+}
+
+function openPreflightModal() {
+  const report = runPreflightValidation();
+  renderPreflightModal(report);
+  if (preflightModal) preflightModal.classList.remove('hidden');
+}
+
+function closePreflightModal() {
+  isPreflightAuditioning = false;
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if (preflightStopAudioBtn) preflightStopAudioBtn.classList.add('hidden');
+  if (preflightPlayAllBtn) preflightPlayAllBtn.classList.remove('hidden');
+  if (preflightModal) preflightModal.classList.add('hidden');
+}
+
+async function playAllPreflightAudio() {
+  const report = lastPreflightReport || runPreflightValidation();
+  isPreflightAuditioning = true;
+  if (preflightPlayAllBtn) preflightPlayAllBtn.classList.add('hidden');
+  if (preflightStopAudioBtn) preflightStopAudioBtn.classList.remove('hidden');
+  for (const item of report.items) {
+    if (!isPreflightAuditioning) break;
+    await speakAsync(item.spokenScript, null, item.token);
+    await new Promise((r) => setTimeout(r, 180));
+  }
+  isPreflightAuditioning = false;
+  if (preflightStopAudioBtn) preflightStopAudioBtn.classList.add('hidden');
+  if (preflightPlayAllBtn) preflightPlayAllBtn.classList.remove('hidden');
+}
+
+function buildExportSidecar() {
+  const queue = getActiveQueueTokens();
+  const executed = executedTimeline.slice();
+  const sourceItems = executed.length ? executed : queue.map((tok, i) => {
+    const spec = resolveAssetSpec(tok);
+    const displayLabel = getDisplayLabel(tok);
+    const spokenScript = sanitizeTtsText(formatPhraseWithSpelling(tok, getItemPhrase(tok)), tok);
+    return {
+      index: i + 1,
+      token: String(tok),
+      displayLabel,
+      spokenScript,
+      colorName: null,
+      colorHex: null,
+      assetId: spec.id,
+      assetType: spec.type,
+      assetVerified: spec.type !== 'missing',
+      startMs: 0,
+      endMs: 0,
+      chapterTimestamp: '00:00'
+    };
+  });
+
+  const firstTok = sourceItems.length ? sourceItems[0].token : '';
+  const lastTok = sourceItems.length ? sourceItems[sourceItems.length - 1].token : '';
+  const actualDurationMs = (timelineRunEndMs > timelineRunStartMs)
+    ? Math.round(timelineRunEndMs - timelineRunStartMs)
+    : (executed.length ? Math.round(executed[executed.length - 1].endMs || 0) : 0);
+
+  const rangeLabel = firstTok && lastTok
+    ? (firstTok === lastTok ? firstTok : `${firstTok}-${lastTok}`)
+    : state.mode;
+
+  const chapters = sourceItems.map((it) => ({
+    timestamp: it.chapterTimestamp || formatTimeMMSS((it.startMs || 0) / 1000),
+    startMs: it.startMs || 0,
+    label: `${it.token} — ${it.displayLabel}`
+  }));
+
+  return {
+    brand: 'ASK Kids',
+    app: 'ABC & 123 Coloring Studio',
+    exportedAt: new Date().toISOString(),
+    mode: state.mode,
+    range: {
+      start: firstTok,
+      end: lastTok,
+      label: rangeLabel,
+      itemCount: sourceItems.length,
+      executed: executed.length > 0
+    },
+    durationMs: actualDurationMs,
+    durationSec: Number((actualDurationMs / 1000).toFixed(2)),
+    settings: {
+      font: state.font,
+      borderStyle: state.borderStyle,
+      bgTheme,
+      bgPattern,
+      batchSize: state.batchSize,
+      autoSpeed,
+      spellEnabled: state.spellEnabled,
+      announceColor: state.announceColor,
+      exportMode: state.exportMode,
+      showUIInCapture: state.showUIInCapture
+    },
+    chapters,
+    spokenScript: sourceItems.map((it) => ({
+      token: it.token,
+      timestamp: it.chapterTimestamp || '00:00',
+      displayLabel: it.displayLabel,
+      spoken: it.spokenScript,
+      color: it.colorName
+    })),
+    verifiedAssets: sourceItems.map((it) => ({
+      token: it.token,
+      assetId: it.assetId,
+      assetType: it.assetType,
+      verified: Boolean(it.assetVerified)
+    })),
+    timeline: sourceItems,
+    preflightOk: lastPreflightReport ? Boolean(lastPreflightReport.ok) : true
+  };
+}
+
+function downloadSidecarJson(filenameBase = null) {
+  const sidecar = buildExportSidecar();
+  const base = filenameBase || `ask-kids-${state.mode.toLowerCase()}-${sidecar.range.label || 'export'}-${Date.now()}`;
+  const blob = new Blob([JSON.stringify(sidecar, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${base}.sidecar.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  if (!isCleanCaptureActive()) showToast('Sidecar JSON exported!');
+  return sidecar;
+}
+
+window.getStudioExportManifest = buildExportSidecar;
+window.runPreflightCheck = runPreflightValidation;
+
 function stopAutoPlay() {
+  if (isAutoPlaying && timelineRunStartMs > 0 && timelineRunEndMs <= timelineRunStartMs) {
+    timelineRunEndMs = performance.now();
+  }
   isAutoPlaying = false;
+  window.isAutoPlaying = false;
   clearTimeout(autoTimer);
   if (autoRafId !== null) {
     cancelAnimationFrame(autoRafId);
@@ -1484,13 +2084,14 @@ function stopAutoPlay() {
 
 function stopVideoRecording() {
   isRecording = false;
+  document.body.classList.remove('is-recording');
   clearInterval(recTimerInterval);
   recTimerInterval = null;
   recStatusPill.classList.add('hidden');
-  if (studioHeader && studioHeader.classList.contains('hidden')) {
+  if (!state.exportMode && studioHeader && studioHeader.classList.contains('hidden')) {
     studioHeader.classList.remove('hidden');
-    resizeCanvases(true);
   }
+  applyExportModeUI();
   recordVideoBtn.textContent = '🎬 Record Video';
   recordVideoBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-red-500 hover:bg-red-600 text-white border border-red-600 shadow-sm transition active:scale-95';
   if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
@@ -1499,6 +2100,13 @@ function stopVideoRecording() {
 
 async function startVideoRecordingAndAuto() {
   if (isRecording) { stopAutoPlay(); return; }
+  // Fail-fast asset & TTS preflight before recording
+  const pf = runPreflightValidation();
+  if (!pf.ok) {
+    openPreflightModal();
+    showToast(`Preflight blocked export: ${pf.blockingCount} issue(s) found.`);
+    return;
+  }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
     showToast('Screen recording not supported in this browser');
     return;
@@ -1512,6 +2120,7 @@ async function startVideoRecordingAndAuto() {
     recordedChunks = [];
     const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' : 'video/webm';
     mediaRecorder = new MediaRecorder(activeStream, { mimeType });
+    const fileStem = `ask-kids-${state.mode.toLowerCase()}-${Date.now()}`;
     mediaRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data); };
     mediaRecorder.onstop = () => {
       if (!recordedChunks.length) return;
@@ -1519,41 +2128,57 @@ async function startVideoRecordingAndAuto() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${state.mode.toLowerCase()}-coloring-video-${Date.now()}.webm`;
+      a.download = `${fileStem}.webm`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 5000);
-      showToast('Combined video + audio downloaded! 🎉');
+      downloadSidecarJson(fileStem);
+      showToast('Video + JSON sidecar downloaded!');
     };
     activeStream.getVideoTracks()[0].addEventListener('ended', () => { if (isRecording) stopAutoPlay(); });
-    mediaRecorder.start(250);
+
     isRecording = true;
-    recStartTime = Date.now();
-    const totalItems = state.mode === 'ABC' ? ALPHABET.length : DIGITS.length;
+    state.exportMode = true;
+    state.manualExportMode = false;
+    applyExportModeUI();
+
+    const queueTokens = getActiveQueueTokens();
+    const totalItems = Math.max(1, queueTokens.length);
     const perItemSec = Math.max(5, Math.round(14 / autoSpeed) + (state.spellEnabled ? 5 : 2));
     recEstimatedSec = totalItems * perItemSec;
-    recStatusPill.classList.remove('hidden');
-    recStatusText.textContent = `REC 00:00 / ~${formatTimeMMSS(recEstimatedSec)} (${state.mode})`;
-    clearInterval(recTimerInterval);
-    recTimerInterval = setInterval(() => {
-      const elapsed = (Date.now() - recStartTime) / 1000;
-      recStatusText.textContent = `REC ${formatTimeMMSS(elapsed)} / ~${formatTimeMMSS(recEstimatedSec)} (${state.mode})`;
-    }, 1000);
+    recStartTime = Date.now();
+    if (!isCleanCaptureActive()) {
+      recStatusPill.classList.remove('hidden');
+      recStatusText.textContent = `REC 00:00 / ~${formatTimeMMSS(recEstimatedSec)} (${state.mode})`;
+      clearInterval(recTimerInterval);
+      recTimerInterval = setInterval(() => {
+        const elapsed = (Date.now() - recStartTime) / 1000;
+        recStatusText.textContent = `REC ${formatTimeMMSS(elapsed)} / ~${formatTimeMMSS(recEstimatedSec)} (${state.mode})`;
+      }, 1000);
+    }
 
     recordVideoBtn.textContent = '⏹ Stop Recording';
     recordVideoBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white border border-slate-900 shadow-sm animate-pulse';
 
     isAutoPlaying = true;
+    window.isAutoPlaying = true;
     autoColorIndex = 0;
     state.groupIndex = 0;
+    executedTimeline = [];
+    timelineRunStartMs = 0;
+    timelineRunEndMs = 0;
     buildAutoColorOrder(shuffleColorsEnabled);
-    if (studioHeader) studioHeader.classList.add('hidden');
     resetCanvasState();
     resizeCanvases(false);
     autoPlayBtn.textContent = '⏸ Stop';
     autoPlayBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-500 hover:bg-rose-600 text-white border border-rose-600 shadow-sm';
-    showToast(`Recording ${state.mode} started! Keep this tab open.`);
+
+    mediaRecorder.start(250);
+    // Pre-roll settle guard (250ms) before starting TTS/strokes
+    const settleMs = Math.max(150, Math.min(300, Number(state.preRollMs) || 250));
+    await new Promise((r) => setTimeout(r, settleMs));
+    timelineRunStartMs = performance.now();
     runAutoStep(0);
   } catch (err) {
     showToast('Recording cancelled');
@@ -1579,12 +2204,15 @@ async function runAutoStep(regionIdx) {
   if (regionIdx >= state.charRegions.length) {
     const groups = getSequenceGroups();
     if (state.groupIndex >= groups.length - 1) {
-      const doneMsg = Array.isArray(state.customSequence) && state.customSequence.length
-        ? `Finished ${state.customSequence.join(', ')}! 🎉`
+      timelineRunEndMs = performance.now();
+      const firstTok = executedTimeline.length ? executedTimeline[0].token : '';
+      const lastTok = executedTimeline.length ? executedTimeline[executedTimeline.length - 1].token : '';
+      const doneMsg = firstTok && lastTok
+        ? `Finished ${firstTok} to ${lastTok}!`
         : state.mode === 'ABC'
-          ? 'Finished A to Z! 🎉'
-          : `Finished ${state.numStart} to ${state.numEnd}! 🎉`;
-      showToast(doneMsg);
+          ? 'Finished A to Z!'
+          : `Finished ${state.numStart} to ${state.numEnd}!`;
+      if (!isCleanCaptureActive()) showToast(doneMsg);
       stopAutoPlay();
       return;
     }
@@ -1592,7 +2220,7 @@ async function runAutoStep(regionIdx) {
       if (!isAutoPlaying) return;
       stepGroup(1);
       runAutoStep(0);
-    }, 900);
+    }, isCleanCaptureActive() ? 220 : 500);
     return;
   }
 
@@ -1602,8 +2230,28 @@ async function runAutoStep(regionIdx) {
     if (!isAutoPlaying) return;
   }
 
+  const stepStartMs = Math.max(0, Math.round(performance.now() - (timelineRunStartMs || performance.now())));
   await selectColorByGlobalIndex(autoColorIndex);
   if (!isAutoPlaying) return;
+
+  const assetSpec = resolveAssetSpec(reg.ch);
+  const displayLabel = getDisplayLabel(reg.ch);
+  const spokenPreview = sanitizeTtsText(formatPhraseWithSpelling(reg.ch, getItemPhrase(reg.ch)), reg.ch);
+  const timelineEntry = {
+    index: executedTimeline.length + 1,
+    token: String(reg.ch).toUpperCase(),
+    displayLabel,
+    spokenScript: spokenPreview,
+    colorName: state.activeColorName,
+    colorHex: state.activeColor,
+    assetId: assetSpec.id,
+    assetType: assetSpec.type,
+    assetVerified: assetSpec.type !== 'missing',
+    startMs: stepStartMs,
+    endMs: stepStartMs,
+    chapterTimestamp: formatTimeMMSS(stepStartMs / 1000)
+  };
+  executedTimeline.push(timelineEntry);
 
   const speechPromise = speakCharacterDictation(reg, state.activeColor);
   announcedKeys.add(reg.key);
@@ -1656,7 +2304,7 @@ async function runAutoStep(regionIdx) {
   }
 
   canvasCard.classList.add('brush-cursor-active');
-  brushCursor.style.display = 'block';
+  brushCursor.style.display = isCleanCaptureActive() ? 'none' : 'block';
   const rect = paintCanvas.getBoundingClientRect();
 
   let segIdx = 0;
@@ -1668,14 +2316,22 @@ async function runAutoStep(regionIdx) {
   const finishBrush = () => {
     autoRafId = null;
     if (!isAutoPlaying) return;
+    // Defer reward pop-up until the brush stroke for this character is completely done
     if (!completedKeys.has(reg.key)) {
       completedKeys.add(reg.key);
-      spawnEmojiReward(reg);
+      spawnEmojiReward(reg, { gentle: isCleanCaptureActive() });
     }
-    Promise.resolve(speechPromise).then(() => {
+    Promise.resolve(speechPromise).then((spokenFinal) => {
       if (!isAutoPlaying) return;
+      const stepEndMs = Math.max(timelineEntry.startMs, Math.round(performance.now() - (timelineRunStartMs || performance.now())));
+      timelineEntry.endMs = stepEndMs;
+      if (typeof spokenFinal === 'string' && spokenFinal) timelineEntry.spokenScript = spokenFinal;
       autoColorIndex = (autoColorIndex + 1) % ALL_COLORS.length;
-      autoTimer = setTimeout(() => runAutoStep(regionIdx + 1), 650);
+      const groups = getSequenceGroups();
+      const isVeryLastItem = state.groupIndex >= groups.length - 1 && regionIdx >= state.charRegions.length - 1;
+      // Auto-stop promptly after final item completes (no 2-3s dead hold or post-finish reset)
+      const tailDelayMs = isVeryLastItem ? 140 : (isCleanCaptureActive() ? 220 : 420);
+      autoTimer = setTimeout(() => runAutoStep(regionIdx + 1), tailDelayMs);
     });
   };
 
@@ -1696,10 +2352,12 @@ async function runAutoStep(regionIdx) {
     while (segIdx < targetIdx) {
       const seg = segments[segIdx];
       drawSegment(seg.p1, seg.p2);
-      const cx = rect.left + (seg.p2.x / paintCanvas.width) * rect.width;
-      const cy = rect.top + (seg.p2.y / paintCanvas.height) * rect.height;
-      brushCursor.style.left = `${cx}px`;
-      brushCursor.style.top = `${cy}px`;
+      if (!isCleanCaptureActive()) {
+        const cx = rect.left + (seg.p2.x / paintCanvas.width) * rect.width;
+        const cy = rect.top + (seg.p2.y / paintCanvas.height) * rect.height;
+        brushCursor.style.left = `${cx}px`;
+        brushCursor.style.top = `${cy}px`;
+      }
       segIdx++;
     }
 
@@ -1712,20 +2370,70 @@ async function runAutoStep(regionIdx) {
   autoRafId = requestAnimationFrame(animateBrush);
 }
 
-  autoPlayBtn.addEventListener('click', () => {
+autoPlayBtn.addEventListener('click', async () => {
   if (isAutoPlaying) {
     stopAutoPlay();
     showToast('Auto mode stopped');
   } else {
+    const pf = runPreflightValidation();
+    if (!pf.ok && !state.exportMode) {
+      openPreflightModal();
+      showToast(`Preflight blocked playback: ${pf.blockingCount} issue(s) found.`);
+      return;
+    }
     buildAutoColorOrder(shuffleColorsEnabled);
+    executedTimeline = [];
+    timelineRunStartMs = 0;
+    timelineRunEndMs = 0;
     isAutoPlaying = true;
+    window.isAutoPlaying = true;
     autoPlayBtn.textContent = '⏸ Stop';
     autoPlayBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-500 hover:bg-rose-600 text-white border border-rose-600 shadow-sm transition active:scale-95';
     showToast('Auto coloring started!');
+    const settleMs = Math.max(150, Math.min(300, Number(state.preRollMs) || 250));
+    await new Promise((r) => setTimeout(r, settleMs));
+    if (!isAutoPlaying) return;
+    timelineRunStartMs = performance.now();
     runAutoStep(0);
   }
 });
 recordVideoBtn.addEventListener('click', startVideoRecordingAndAuto);
+if (preflightBtn) preflightBtn.addEventListener('click', openPreflightModal);
+if (preflightBannerOpenBtn) preflightBannerOpenBtn.addEventListener('click', openPreflightModal);
+if (preflightBannerDismissBtn) preflightBannerDismissBtn.addEventListener('click', () => preflightBanner.classList.add('hidden'));
+if (closePreflightBtn) closePreflightBtn.addEventListener('click', closePreflightModal);
+if (preflightDoneBtn) preflightDoneBtn.addEventListener('click', closePreflightModal);
+if (preflightPlayAllBtn) preflightPlayAllBtn.addEventListener('click', playAllPreflightAudio);
+if (preflightStopAudioBtn) preflightStopAudioBtn.addEventListener('click', () => {
+  isPreflightAuditioning = false;
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  preflightStopAudioBtn.classList.add('hidden');
+  preflightPlayAllBtn.classList.remove('hidden');
+});
+if (preflightAutofixBtn) preflightAutofixBtn.addEventListener('click', autoFixPreflightIssues);
+if (preflightRecheckBtn) preflightRecheckBtn.addEventListener('click', () => renderPreflightModal(runPreflightValidation()));
+if (exportSidecarBtn) exportSidecarBtn.addEventListener('click', () => downloadSidecarJson());
+if (preflightExportSidecarBtn) preflightExportSidecarBtn.addEventListener('click', () => downloadSidecarJson());
+if (exportModeBtn) {
+  exportModeBtn.addEventListener('click', () => {
+    state.exportMode = !state.exportMode;
+    state.manualExportMode = state.exportMode;
+    applyExportModeUI();
+  });
+}
+if (exportExitHint) {
+  exportExitHint.addEventListener('click', () => {
+    state.exportMode = false;
+    state.manualExportMode = false;
+    applyExportModeUI();
+  });
+}
+if (showUiCaptureCheckbox) {
+  showUiCaptureCheckbox.addEventListener('change', (e) => {
+    state.showUIInCapture = Boolean(e.target.checked);
+    applyExportModeUI();
+  });
+}
 
 // Settings Modal
 function renderSettingsTable(filter = '') {
@@ -1838,6 +2546,7 @@ saveSettingsBtn.addEventListener('click', () => {
     // Ignore storage errors
   }
   closeSettings();
+  runPreflightValidation();
   showToast('Settings saved!');
 });
 
@@ -1917,11 +2626,36 @@ function configureStudio(props = {}) {
   if (props.hideHeader && studioHeader) {
     studioHeader.classList.add('hidden');
   }
+  if (typeof props.showUIInCapture === 'boolean') {
+    state.showUIInCapture = props.showUIInCapture;
+  }
+  if (typeof props.exportMode === 'boolean') {
+    state.exportMode = props.exportMode;
+    state.manualExportMode = false;
+  }
+  if (props.preRollMs != null) {
+    state.preRollMs = Math.max(150, Math.min(300, Number(props.preRollMs) || 250));
+  }
   state.groupIndex = 0;
   resetCanvasState();
-  resizeCanvases(false);
+  applyExportModeUI();
+  runPreflightValidation();
 }
 window.configureStudio = configureStudio;
+window.startAutoPlay = async () => {
+  if (isAutoPlaying) return;
+  buildAutoColorOrder(shuffleColorsEnabled);
+  executedTimeline = [];
+  timelineRunStartMs = 0;
+  timelineRunEndMs = 0;
+  isAutoPlaying = true;
+  window.isAutoPlaying = true;
+  const settleMs = Math.max(150, Math.min(300, Number(state.preRollMs) || 250));
+  await new Promise((r) => setTimeout(r, settleMs));
+  if (!isAutoPlaying) return;
+  timelineRunStartMs = performance.now();
+  runAutoStep(0);
+};
 
 function applyUrlProps() {
   try {
@@ -1945,6 +2679,12 @@ function applyUrlProps() {
     if (qs.has('announceColor')) props.announceColor = qs.get('announceColor') !== '0' && qs.get('announceColor') !== 'false';
     if (qs.has('items')) props.items = qs.get('items');
     if (qs.has('hideHeader')) props.hideHeader = qs.get('hideHeader') === '1' || qs.get('hideHeader') === 'true';
+    if (qs.has('export') || qs.has('capture')) {
+      props.exportMode = (qs.get('export') || qs.get('capture')) === '1' || (qs.get('export') || qs.get('capture')) === 'true';
+    }
+    if (qs.has('showUI') || qs.has('showUi')) {
+      props.showUIInCapture = (qs.get('showUI') || qs.get('showUi')) === '1' || (qs.get('showUI') || qs.get('showUi')) === 'true';
+    }
     configureStudio(props);
   } catch (_) {}
 }
@@ -1955,3 +2695,5 @@ buildAutoColorOrder(shuffleColorsEnabled);
 buildPalette();
 resizeCanvases(false);
 applyUrlProps();
+applyExportModeUI();
+runPreflightValidation();

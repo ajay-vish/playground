@@ -40,9 +40,20 @@ if hasattr(sys.stderr, "reconfigure"):
 
 
 DEFAULT_HTML = Path(__file__).resolve().parent / "abc_123_coloring_studio_v4.html"
-DEFAULT_OUT_DIR = Path(__file__).resolve().parent / "videos"
-DEFAULT_MUSIC_DIR = Path(__file__).resolve().parent / "music"
+DEFAULT_OUT_DIR = Path(__file__).resolve().parent.parent / "videos"
+DEFAULT_MUSIC_DIR = Path(__file__).resolve().parent.parent / "music"
 AUDIO_EXTS = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac"}
+
+
+def sanitize_tts_text(text: str) -> str:
+    """Central Python-side TTS guardrail mirroring app.js pronunciation rules."""
+    clean = re.sub(r"\s+", " ", str(text or "")).strip()
+    clean = re.sub(r"\b([a-zA-Z]{2,})\s+\1\b", r"\1", clean, flags=re.IGNORECASE)
+    clean = re.sub(r"\bS\s+for\s+Sunday\b", "S for Sun", clean, flags=re.IGNORECASE)
+    clean = re.sub(r"\borange\s+color\s+f\s+for\s+apple\b", "A for Apple", clean, flags=re.IGNORECASE)
+    clean = re.sub(r"\bf\s+for\s+apple\b", "A for Apple", clean, flags=re.IGNORECASE)
+    clean = re.sub(r"\btill\s+color\b", "Teal color", clean, flags=re.IGNORECASE)
+    return clean
 
 BG_THEME_IDS = ["sunny", "sky", "berry", "mint", "peach", "lavender", "ocean", "buttercup"]
 BG_PATTERN_IDS = ["none", "dots", "grid", "stripes", "stars", "waves", "confetti"]
@@ -804,6 +815,7 @@ def record_coloring_video(
                 return (out_wav, dur_s, sr, ch, sw, boundaries)
 
             def py_synth_speech(seq: int, text: str, _rate: float, _pitch: float, _vol: float):
+                text = sanitize_tts_text(text)
                 with speech_cache_lock:
                     cached = speech_cache.get(text)
                 if cached is not None:
@@ -870,7 +882,8 @@ def record_coloring_video(
                 f"voice={chosen_voice}, bg={bg_theme or 'sunny'}/{bg_pattern or 'none'}, "
                 f"border={border or 'solid'}, color_voice={'on' if announce_color else 'off'}, bgm={bgm_label})..."
             )
-            page.goto(html_path.as_uri(), wait_until="networkidle")
+            url_flags = "export=1" if hide_header else "export=0&showUI=1"
+            page.goto(f"{html_path.as_uri()}?{url_flags}", wait_until="networkidle")
             page.evaluate("() => document.fonts ? document.fonts.ready : Promise.resolve()")
             page.wait_for_timeout(400)
 
@@ -940,11 +953,23 @@ def record_coloring_video(
 
             if hide_header:
                 page.evaluate("""() => {
-                    const h = document.getElementById('studio-header');
-                    if (h) h.classList.add('hidden');
-                    if (typeof resizeCanvases === 'function') resizeCanvases(false);
+                    if (typeof configureStudio === 'function') {
+                        configureStudio({ exportMode: true, showUIInCapture: false });
+                    } else {
+                        document.body.classList.add('export-mode');
+                        const h = document.getElementById('studio-header');
+                        if (h) h.classList.add('hidden');
+                        if (typeof resizeCanvases === 'function') resizeCanvases(false);
+                    }
                 }""")
-                page.wait_for_timeout(150)
+                page.wait_for_timeout(200)
+
+            # Fail-fast asset & TTS preflight check before screencast capture
+            pf_report = page.evaluate("() => (typeof window.runPreflightCheck === 'function') ? window.runPreflightCheck() : { ok: true, blockingCount: 0, items: [] }")
+            if pf_report and not pf_report.get("ok", True):
+                bad = [it for it in pf_report.get("items", []) if it.get("severity") == "block"]
+                details = "; ".join(f"{it['token']}: {', '.join(it.get('issues', []))}" for it in bad[:6])
+                raise RuntimeError(f"Preflight validation blocked export ({pf_report.get('blockingCount')} issues): {details}")
 
             modes_to_run = ["ABC", "123"] if mode.upper() == "BOTH" else [mode.upper()]
 
@@ -1031,11 +1056,12 @@ def record_coloring_video(
                         break
                     page.wait_for_timeout(250)
 
-                # Hold briefly after completion so the final emoji reward & toast settle
-                page.wait_for_timeout(1600)
+                # Brief 140ms flush after final item finishes (no 2-3s dead hold or canvas reset)
+                page.wait_for_timeout(140)
                 if max_seconds is not None and (time.time() - rec_start_wall) >= max_seconds:
                     break
 
+            executed_manifest = page.evaluate("() => (typeof window.getStudioExportManifest === 'function') ? window.getStudioExportManifest() : null")
             stop_ts = page.evaluate("() => Date.now() / 1000.0")
             capturing["active"] = False
             try:
@@ -1113,7 +1139,36 @@ def record_coloring_video(
         if res.returncode != 0:
             raise RuntimeError(f"FFmpeg encoding failed:\n{res.stderr[-1500:]}")
 
+        # Write JSON sidecar alongside video synced strictly to actual executed timeline & duration
+        sidecar_path = output_path.with_suffix(".sidecar.json")
+        sidecar_payload = executed_manifest if isinstance(executed_manifest, dict) else {}
+        sidecar_payload.update({
+            "brand": "ASK Kids",
+            "videoPath": str(output_path),
+            "aspect": aspect_label,
+            "resolution": f"{width}x{height}",
+            "fps": fps,
+            "voice": chosen_voice,
+            "bgm": chosen_bgm.name if chosen_bgm else None,
+            "durationSec": round(float(total_duration_s), 2),
+            "durationMs": int(round(total_duration_s * 1000)),
+            "cleanExportMode": bool(hide_header),
+            "capturedFrames": len(frames),
+            "recordedSpeechClips": [
+                {
+                    "seq": c.seq,
+                    "text": c.text,
+                    "startSec": round(max(0.0, (c.start_ts or video_start_ts) - video_start_ts), 2),
+                    "durationSec": round(c.duration_s, 2),
+                }
+                for c in clips_order
+                if c.start_ts is not None
+            ],
+        })
+        sidecar_path.write_text(json.dumps(sidecar_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
         print(f"Done! {aspect_label} video saved to: {output_path}")
+        print(f"Sidecar JSON saved to: {sidecar_path}")
         return output_path
     finally:
         frame_writer.shutdown(wait=True)

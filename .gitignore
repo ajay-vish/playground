@@ -1,6 +1,10 @@
 videos/
+kids_production_house/output/
 __pycache__/
 *.pyc
 *.mp4
 *.webm
 tmp_*/
+client_secret*.json
+token*.json
+.env

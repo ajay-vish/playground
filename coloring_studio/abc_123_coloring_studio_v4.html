@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ABC &amp; 123 Coloring Studio</title>
+  <title>ASK Kids — ABC &amp; 123 Coloring Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -75,12 +75,25 @@
         <button id="clear-outline-btn" title="Remove Uploaded Outline" class="hidden px-2 py-1.5 rounded-xl text-xs font-black bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-200">✕</button>
       </div>
 
-      <!-- Auto Play & Record Video -->
+      <!-- Auto Play, Preflight & Record Video -->
+      <button id="preflight-btn" title="Check assets, icons &amp; TTS scripts before recording" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-500 hover:bg-indigo-600 text-white border border-indigo-600 shadow-sm transition active:scale-95">
+        🩺 Audio/Asset Preflight
+      </button>
+      <button id="export-mode-btn" title="Toggle Clean Export / Capture Mode (hides UI chrome)" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-teal-600 hover:bg-teal-700 text-white border border-teal-700 shadow-sm transition active:scale-95">
+        📺 Export Mode
+      </button>
+      <label class="flex items-center gap-1 text-[11px] font-extrabold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1 cursor-pointer whitespace-nowrap" title="Keep toolbars, swatches, cursor and status pills visible during video capture">
+        <input id="show-ui-capture-checkbox" type="checkbox" class="accent-teal-600 w-3.5 h-3.5" />
+        Show UI in Capture
+      </label>
       <button id="auto-play-btn" title="Auto-Color Letters & Numbers Hands-Free" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white border border-emerald-600 shadow-sm transition active:scale-95">
         ▶ Auto
       </button>
-      <button id="record-video-btn" title="Record screen & audio while Auto-Coloring, then auto-download video" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-red-500 hover:bg-red-600 text-white border border-red-600 shadow-sm transition active:scale-95">
+      <button id="record-video-btn" title="Record screen & audio while Auto-Coloring, then auto-download video + JSON sidecar" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-red-500 hover:bg-red-600 text-white border border-red-600 shadow-sm transition active:scale-95">
         🎬 Record Video
+      </button>
+      <button id="export-sidecar-btn" title="Download JSON sidecar with chapter timestamps, spoken script &amp; verified asset IDs" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition active:scale-95">
+        🧾 Sidecar JSON
       </button>
 
       <!-- Voice Toggle, Picker & Spell Checkbox -->
@@ -116,14 +129,26 @@
     </div>
   </header>
 
+  <!-- Blocking Pre-Flight Warning Banner (hidden in Export Mode) -->
+  <div id="preflight-banner" class="hidden flex-shrink-0 bg-rose-600 text-white px-4 py-1.5 text-xs font-extrabold flex items-center justify-between gap-3 z-40 shadow">
+    <span id="preflight-banner-text">⚠️ Preflight check found issues in the active queue.</span>
+    <div class="flex items-center gap-2">
+      <button id="preflight-banner-open-btn" class="px-2.5 py-1 rounded-lg bg-white text-rose-700 font-black hover:bg-rose-50 transition">Inspect &amp; Fix</button>
+      <button id="preflight-banner-dismiss-btn" class="px-2 py-1 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-black transition">✕</button>
+    </div>
+  </div>
+
   <!-- Main Canvas Workspace -->
-  <main class="flex-1 min-h-0 p-2 sm:p-4 flex items-center justify-center">
-    <div id="canvas-card" class="relative w-full h-full max-w-[1680px] rounded-3xl bg-white shadow-xl border-4 border-amber-200 overflow-hidden">
-      <div id="canvas-stack" class="canvas-stack">
+  <main id="studio-main" class="flex-1 min-h-0 p-2 sm:p-4 flex items-center justify-center">
+    <div id="canvas-card" class="relative w-full h-full max-w-[1680px] rounded-3xl bg-white shadow-xl border-4 border-amber-200 overflow-hidden flex flex-col">
+      <div id="canvas-stack" class="canvas-stack flex-1 min-h-0">
         <canvas id="paint-canvas"></canvas>
         <canvas id="outline-canvas" class="pointer-events-none"></canvas>
-        <div id="spelling-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
         <div id="emoji-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+      </div>
+      <!-- Dedicated Non-Overlapping HUD Zone for Spelling & Callouts -->
+      <div id="callout-hud-dock" class="callout-hud-dock flex-shrink-0" aria-live="polite">
+        <div id="spelling-layer" class="spelling-dock-inner"></div>
       </div>
     </div>
   </main>
@@ -151,10 +176,63 @@
   <!-- Toast Notification -->
   <div id="toast-msg" class="px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-extrabold shadow-lg"></div>
 
+  <!-- Subtle exit button only on hover in manual Export Mode (never during ?export=1 or recording) -->
+  <button id="export-exit-hint" class="px-3 py-1.5 rounded-full bg-slate-900/80 text-white text-xs font-extrabold shadow-lg border border-white/20">
+    ✕ Exit Export Mode
+  </button>
+
   <!-- Floating Recording Status Pill (Top-Right Corner) -->
   <div id="rec-status-pill" class="hidden fixed top-16 right-4 z-50 px-4 py-1.5 rounded-full bg-slate-900/90 text-white text-xs font-extrabold shadow-lg flex items-center gap-2 border border-red-400">
     <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
     <span id="rec-status-text">REC 00:00 / ~03:00</span>
+  </div>
+
+  <!-- Audio / Asset Preflight Modal -->
+  <div id="preflight-modal" class="hidden fixed inset-0 bg-slate-900/55 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border-2 border-indigo-200 w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-indigo-100 bg-indigo-50 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-black text-slate-800">🩺 Audio &amp; Asset Preflight Check</h2>
+          <p class="text-xs font-bold text-slate-600">Validates every queued letter/number asset, icon integrity, and decoupled TTS pronunciation before export.</p>
+        </div>
+        <button id="close-preflight-btn" class="w-8 h-8 rounded-full bg-white hover:bg-rose-100 text-slate-700 font-black border border-slate-200">✕</button>
+      </div>
+
+      <div class="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
+        <div id="preflight-summary" class="text-xs font-extrabold text-slate-700">Ready to inspect active queue.</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="preflight-play-all-btn" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-purple-600 hover:bg-purple-700 text-white shadow-sm transition">🔊 Play All Queued Audio</button>
+          <button id="preflight-stop-audio-btn" class="hidden px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">⏹ Stop Audio</button>
+          <button id="preflight-autofix-btn" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition">🛠 Auto-Fix Issues</button>
+          <button id="preflight-recheck-btn" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-100 hover:bg-indigo-200 text-indigo-900 border border-indigo-200 transition">↻ Re-check</button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-5 py-2">
+        <table class="w-full text-left border-collapse">
+          <thead class="sticky top-0 bg-white z-10 border-b border-slate-200">
+            <tr class="text-[11px] font-black uppercase text-slate-400">
+              <th class="py-2 w-12">Item</th>
+              <th class="py-2 w-16 text-center">Asset</th>
+              <th class="py-2 w-32">Asset ID</th>
+              <th class="py-2">Display Label</th>
+              <th class="py-2">Spoken TTS Script</th>
+              <th class="py-2 w-24 text-center">Status</th>
+              <th class="py-2 w-14 text-center">Hear</th>
+            </tr>
+          </thead>
+          <tbody id="preflight-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+        </table>
+      </div>
+
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+        <span class="text-[11px] font-bold text-slate-500">Blocking issues prevent clean export until resolved.</span>
+        <div class="flex items-center gap-2">
+          <button id="preflight-export-sidecar-btn" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300">🧾 Export Sidecar JSON</button>
+          <button id="preflight-done-btn" class="px-4 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white shadow-sm">Done</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Settings Modal -->

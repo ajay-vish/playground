@@ -2,9 +2,17 @@
   'use strict';
 
   /* ==================== CONSTANTS & THEMES ==================== */
-  const STORAGE_PACKS_KEY = 'wonderkids_custom_packs_v1';
-  const STORAGE_OVERRIDES_KEY = 'wonderkids_pack_overrides_v1';
-  const STORAGE_SETTINGS_KEY = 'wonderkids_settings_v1';
+  const STORAGE_PACKS_KEY = 'ask_kids_custom_packs_v1';
+  const STORAGE_OVERRIDES_KEY = 'ask_kids_pack_overrides_v1';
+  const STORAGE_SETTINGS_KEY = 'ask_kids_settings_v1';
+  const LEGACY_STORAGE_KEYS = {
+    packs: 'wonderkids_custom_packs_v1',
+    overrides: 'wonderkids_pack_overrides_v1',
+    settings: 'wonderkids_settings_v1',
+  };
+
+  const BRAND_NAME = 'ASK Kids';
+  const DEFAULT_OUTRO_SUB = 'Keep Learning & Smiling with ASK Kids!';
 
   const THEMES = [
     { id: 'orchard', name: 'Orchard', icon: '🍎', preview: 'linear-gradient(135deg,#bae6fd,#fef9c3,#86efac)' },
@@ -21,10 +29,10 @@
     template: 'showcase',
     aspect: '16:9',
     themeOverride: '',
-    channelName: 'ASK Kids Learning',
+    channelName: BRAND_NAME,
     channelIcon: '⭐',
     outroTitle: 'Great Job, Superstar!',
-    outroSub: 'Like & Subscribe for More Learning Fun!',
+    outroSub: DEFAULT_OUTRO_SUB,
     voiceURI: '',
     speed: 1,
     spell: true,
@@ -37,6 +45,8 @@
     captions: true,
     sfxOn: true,
     voiceOn: true,
+    showUIInCapture: false,
+    exportMode: false,
   };
 
   /* ==================== STATE ==================== */
@@ -55,6 +65,11 @@
   let recordedChunks = [];
   let mediaStream = null;
   let isThumbnailMode = false;
+  let executedTimeline = [];
+  let runStartMs = 0;
+  let runEndMs = 0;
+  let lastPreflightReport = null;
+  let isPreflightAuditioning = false;
 
   /* ==================== DOM REFS ==================== */
   const $ = (id) => document.getElementById(id);
@@ -88,7 +103,17 @@
     try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
   }
   function loadSettings() {
-    return { ...DEFAULT_SETTINGS, ...loadJSON(STORAGE_SETTINGS_KEY, {}) };
+    const raw = loadJSON(STORAGE_SETTINGS_KEY, null) || loadJSON(LEGACY_STORAGE_KEYS.settings, {}) || {};
+    const merged = { ...DEFAULT_SETTINGS, ...raw };
+    // Auto-migrate any leftover WonderKids brand strings or non-Made-for-Kids outro CTAs
+    if (!merged.channelName || /wonderkids/i.test(merged.channelName)) {
+      merged.channelName = BRAND_NAME;
+    }
+    if (!merged.outroSub || /like\s*&\s*subscribe/i.test(merged.outroSub)) {
+      merged.outroSub = DEFAULT_OUTRO_SUB;
+    }
+    merged.exportMode = false;
+    return merged;
   }
   function saveSettings() {
     saveJSON(STORAGE_SETTINGS_KEY, settings);
@@ -96,8 +121,8 @@
 
   function initPacks() {
     const builtIn = (window.DEFAULT_PACKS || []).map((p) => JSON.parse(JSON.stringify(p)));
-    const overrides = loadJSON(STORAGE_OVERRIDES_KEY, {});
-    const custom = loadJSON(STORAGE_PACKS_KEY, []);
+    const overrides = loadJSON(STORAGE_OVERRIDES_KEY, null) || loadJSON(LEGACY_STORAGE_KEYS.overrides, {}) || {};
+    const custom = loadJSON(STORAGE_PACKS_KEY, null) || loadJSON(LEGACY_STORAGE_KEYS.packs, []) || [];
     packs = builtIn.map((p) => (overrides[p.id] ? { ...overrides[p.id], isBuiltIn: true } : { ...p, isBuiltIn: true }));
     for (const c of custom) {
       if (c && c.id && Array.isArray(c.items)) {
@@ -271,7 +296,32 @@
       .replace(/"/g, '&quot;');
   }
 
+  function isCleanCaptureActive() {
+    const isRec = Boolean(mediaRecorder && mediaRecorder.state === 'recording');
+    return (Boolean(settings.exportMode) || document.body.classList.contains('clean-stage') || isRec) && !settings.showUIInCapture;
+  }
+
+  function applyExportModeUI() {
+    document.body.classList.toggle('clean-stage', Boolean(settings.exportMode));
+    document.body.classList.toggle('show-ui-capture', Boolean(settings.showUIInCapture));
+    const btn = $('export-mode-btn');
+    if (btn) btn.classList.toggle('active', Boolean(settings.exportMode));
+    const cb = $('opt-show-ui-capture');
+    if (cb) cb.checked = Boolean(settings.showUIInCapture);
+    if (isCleanCaptureActive()) {
+      const el = $('global-toast');
+      if (el) el.classList.add('hidden');
+      const pb = $('preflight-banner');
+      if (pb) pb.classList.add('hidden');
+      recPill.classList.add('hidden');
+    }
+  }
+
   function toast(msg, ms = 2600) {
+    if (isCleanCaptureActive()) {
+      console.info('[export-mode suppressed toast]', msg);
+      return;
+    }
     const el = $('global-toast');
     if (!el) return;
     el.textContent = msg;
@@ -350,7 +400,7 @@
     THEMES.forEach((t) => stageFrame.classList.remove(`theme-${t.id}`));
     stageFrame.classList.add(`theme-${themeId}`);
     stageFrame.style.setProperty('--accent', pack.accentColor || '#f43f5e');
-    channelNameEl.textContent = settings.channelName || 'ASK Kids Learning';
+    channelNameEl.textContent = settings.channelName || BRAND_NAME;
     channelIconEl.textContent = settings.channelIcon || '⭐';
     stageBadge.textContent = pack.badge || pack.title.toUpperCase().slice(0, 12);
     $('aspect-16-btn').classList.toggle('active', settings.aspect === '16:9');
@@ -466,7 +516,7 @@
       <div class="scene-hero">
         <span class="hero-pill">🏆 YAY! YOU DID IT!</span>
         <h1 class="hero-title">${esc(settings.outroTitle || 'Great Job, Superstar!')}</h1>
-        <p class="hero-subtitle">${esc(settings.outroSub || 'Like & Subscribe for More Learning Fun!')}</p>
+        <p class="hero-subtitle">${esc(settings.outroSub || DEFAULT_OUTRO_SUB)}</p>
         ${stickers ? `<div class="hero-stickers">${stickers}</div>` : ''}
       </div>
     `;
@@ -643,9 +693,184 @@
     return token === runToken;
   }
 
+  /* ==================== PREFLIGHT & SIDECAR ==================== */
+  function formatMMSS(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  function sanitizeTtsPhrase(text) {
+    return String(text || '')
+      .replace(/\s+/g, ' ')
+      .replace(/\b([a-zA-Z]{2,})\s+\1\b/gi, '$1')
+      .replace(/\bwonderkids(\s+studio)?\b/gi, BRAND_NAME)
+      .trim();
+  }
+
+  function runPackPreflight(checkNetwork = false) {
+    const pack = getActivePack();
+    const items = (pack.items || []).filter(Boolean);
+    let blockingCount = 0;
+    let warningCount = 0;
+    const rows = items.map((it, idx) => {
+      const issues = [];
+      let severity = 'pass';
+      const hasUrl = Boolean(it.image_url && /^https?:\/\//i.test(it.image_url));
+      const hasEmoji = Boolean(it.emoji && it.emoji.trim());
+      if (!it.name || !it.name.trim()) {
+        issues.push('Missing item name');
+        severity = 'block';
+      }
+      if (!hasUrl && !hasEmoji) {
+        issues.push('Missing image URL and fallback icon');
+        severity = 'block';
+      } else if (!hasUrl && hasEmoji) {
+        issues.push('No image_url (falling back to emoji)');
+        if (severity === 'pass') severity = 'warn';
+      }
+      const spoken = sanitizeTtsPhrase(buildNarration(it));
+      if (!spoken) {
+        issues.push('Empty TTS script');
+        severity = 'block';
+      }
+      if (/wonderkids/i.test(spoken)) {
+        issues.push('Leftover WonderKids brand text');
+        severity = 'block';
+      }
+      if (severity === 'block') blockingCount++;
+      else if (severity === 'warn') warningCount++;
+      return {
+        index: idx + 1,
+        name: it.name || '',
+        imageUrl: it.image_url || '',
+        emoji: it.emoji || '',
+        assetId: hasUrl ? it.image_url : (hasEmoji ? `emoji:${it.emoji}` : 'missing'),
+        spokenScript: spoken,
+        severity,
+        issues,
+      };
+    });
+
+    if (/wonderkids/i.test(settings.channelName || '')) {
+      blockingCount++;
+    }
+
+    const report = {
+      checkedAt: new Date().toISOString(),
+      brand: BRAND_NAME,
+      packId: pack.id,
+      packTitle: pack.title,
+      itemCount: rows.length,
+      blockingCount,
+      warningCount,
+      ok: blockingCount === 0,
+      items: rows,
+    };
+    lastPreflightReport = report;
+    const banner = $('preflight-banner');
+    const bText = $('preflight-banner-text');
+    if (banner && bText) {
+      if (isCleanCaptureActive() || (blockingCount === 0 && warningCount === 0)) {
+        banner.classList.add('hidden');
+      } else {
+        bText.textContent = `⚠️ Preflight: ${blockingCount} blocking, ${warningCount} warning(s) in "${pack.title}"`;
+        banner.classList.remove('hidden');
+      }
+    }
+    if (checkNetwork) {
+      rows.forEach((r, idx) => {
+        if (!r.imageUrl) return;
+        const img = new Image();
+        img.referrerPolicy = 'no-referrer';
+        img.onerror = () => {
+          r.issues.push('Image URL failed to load');
+          r.severity = 'block';
+          const pill = $(`pf-status-${idx}`);
+          if (pill) { pill.className = 'pf-pill pf-block'; pill.textContent = 'BLOCK'; }
+          const note = $(`pf-note-${idx}`);
+          if (note) note.textContent = r.issues.join(' • ');
+          lastPreflightReport.blockingCount++;
+          lastPreflightReport.ok = false;
+        };
+        img.src = r.imageUrl;
+      });
+    }
+    return report;
+  }
+
+  function renderPreflightModal(report) {
+    const sum = $('preflight-summary');
+    const tbody = $('preflight-tbody');
+    if (!sum || !tbody) return;
+    sum.textContent = report.blockingCount > 0
+      ? `BLOCKED: ${report.blockingCount} blocking, ${report.warningCount} warning(s) across ${report.itemCount} items.`
+      : report.warningCount > 0
+        ? `READY WITH WARNINGS: ${report.warningCount} warning(s) across ${report.itemCount} items.`
+        : `PASS: All ${report.itemCount} items verified (brand=${settings.channelName || BRAND_NAME}).`;
+    tbody.innerHTML = report.items.map((r, idx) => `
+      <tr>
+        <td style="text-align:center;font-weight:800;color:#64748b">${r.index}</td>
+        <td><div class="thumb-cell">${r.imageUrl ? `<img src="${esc(r.imageUrl)}" referrerpolicy="no-referrer" onerror="this.style.display='none';this.parentElement.textContent='${esc(r.emoji || '⚠️')}';" />` : esc(r.emoji || '⚠️')}</div></td>
+        <td style="font-weight:800">${esc(r.name)}</td>
+        <td style="font-size:11px;color:#475569;word-break:break-all">${esc(r.assetId)}<div id="pf-note-${idx}" style="color:#be123c;font-weight:700">${esc(r.issues.join(' • '))}</div></td>
+        <td style="font-size:11px;color:#334155">${esc(r.spokenScript)}</td>
+        <td style="text-align:center"><span id="pf-status-${idx}" class="pf-pill pf-${r.severity}">${r.severity.toUpperCase()}</span></td>
+        <td style="text-align:center"><button class="row-btn" data-pf-hear="${idx}">🔊</button></td>
+      </tr>
+    `).join('');
+    tbody.querySelectorAll('button[data-pf-hear]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = report.items[Number(btn.dataset.pfHear)];
+        if (item) speak(item.spokenScript, runToken);
+      });
+    });
+  }
+
+  function buildExportManifest() {
+    const pack = getActivePack();
+    const entries = executedTimeline.slice();
+    const durMs = runEndMs > runStartMs ? Math.round(runEndMs - runStartMs) : (entries.length ? entries[entries.length - 1].endMs : 0);
+    const itemEntries = entries.filter((e) => e.type !== 'intro' && e.type !== 'outro');
+    const firstItem = itemEntries.length ? itemEntries[0].label : '';
+    const lastItem = itemEntries.length ? itemEntries[itemEntries.length - 1].label : '';
+    return {
+      brand: settings.channelName || BRAND_NAME,
+      app: 'ASK Kids Video Production House',
+      exportedAt: new Date().toISOString(),
+      packId: pack.id,
+      packTitle: pack.title,
+      template: settings.template,
+      aspect: settings.aspect,
+      range: {
+        start: firstItem,
+        end: lastItem,
+        itemCount: itemEntries.length || activeItems.length,
+        executed: entries.length > 0,
+      },
+      durationMs: durMs,
+      durationSec: Number((durMs / 1000).toFixed(2)),
+      chapters: entries.map((e) => ({ timestamp: e.timestamp, startMs: e.startMs, label: e.label })),
+      spokenScript: entries.map((e) => ({ timestamp: e.timestamp, label: e.label, spoken: e.spokenScript })),
+      verifiedAssets: (pack.items || []).map((it) => ({
+        name: it.name,
+        assetId: it.image_url || (it.emoji ? `emoji:${it.emoji}` : 'missing'),
+        verified: Boolean(it.image_url || it.emoji),
+      })),
+      timeline: entries,
+    };
+  }
+
+  function downloadSidecar(stem = null) {
+    const manifest = buildExportManifest();
+    const name = stem || `${manifest.packId}_${manifest.template}_${manifest.aspect.replace(':', 'x')}.sidecar.json`;
+    downloadFile(name.endsWith('.json') ? name : `${name}.sidecar.json`, JSON.stringify(manifest, null, 2), 'application/json');
+    toast('Sidecar JSON exported!');
+    return manifest;
+  }
+
   /* ==================== SHOW RUNNER (AUTO-PLAY) ==================== */
   function buildNarration(item) {
-    if (item.narration) return item.narration;
+    if (item.narration) return sanitizeTtsPhrase(item.narration);
     const parts = [item.name + '!'];
     const d = String(item.diet || '').toLowerCase();
     if (d === 'herbivore') parts.push(`${item.name} is a herbivore. It eats plants!`);
@@ -653,7 +878,7 @@
     else if (d === 'omnivore') parts.push(`${item.name} is an omnivore. It eats both plants and meat!`);
     if (item.sound) parts.push(item.sound);
     if (settings.facts && item.fact) parts.push(item.fact);
-    return parts.join(' ');
+    return sanitizeTtsPhrase(parts.join(' '));
   }
 
   async function runSlide(idx, token) {
@@ -678,8 +903,8 @@
       statusLine.textContent = 'Finale! Great job!';
       sfx.fanfare();
       burstConfetti(52);
-      await speak(`${settings.outroTitle || 'Great job, superstar!'} ${settings.outroSub || 'See you next time!'}`, token);
-      return sleep(1100 / settings.speed, token);
+      await speak(`${settings.outroTitle || 'Great job, superstar!'} ${settings.outroSub || DEFAULT_OUTRO_SUB}`, token);
+      return sleep(isCleanCaptureActive() ? 140 : 650 / settings.speed, token);
     }
 
     if (s.type === 'showcase') {
@@ -801,16 +1026,45 @@
     isPlaying = true;
     isFinished = false;
     isThumbnailMode = false;
+    executedTimeline = [];
+    runStartMs = 0;
+    runEndMs = 0;
     updatePlayButtons();
 
+    // Pre-roll settle guard (250ms) before starting TTS/slide animations
+    await sleep(250, token);
+    if (token !== runToken) return;
+    runStartMs = performance.now();
+
     for (let i = fromIdx; i < slides.length; i++) {
+      const s = slides[i];
+      const stMs = Math.max(0, Math.round(performance.now() - runStartMs));
+      const label = s.type === 'intro' ? 'Intro' : s.type === 'outro' ? 'Outro' : s.type === 'grid' ? `Page ${i}` : (s.item?.name || `Slide ${i + 1}`);
+      const spokenScript = s.type === 'intro'
+        ? sanitizeTtsPhrase(`${getActivePack().title}! ${getActivePack().subtitle || ''}`)
+        : s.type === 'outro'
+          ? sanitizeTtsPhrase(`${settings.outroTitle || 'Great job, superstar!'} ${settings.outroSub || DEFAULT_OUTRO_SUB}`)
+          : s.item ? buildNarration(s.item) : label;
+      const entry = {
+        index: i + 1,
+        type: s.type,
+        label,
+        spokenScript,
+        assetId: s.item ? (s.item.image_url || (s.item.emoji ? `emoji:${s.item.emoji}` : 'missing')) : '',
+        startMs: stMs,
+        endMs: stMs,
+        timestamp: formatMMSS(stMs / 1000),
+      };
+      executedTimeline.push(entry);
       const ok = await runSlide(i, token);
+      entry.endMs = Math.max(stMs, Math.round(performance.now() - runStartMs));
       if (!ok || token !== runToken) return;
     }
 
+    runEndMs = performance.now();
     isPlaying = false;
     isFinished = true;
-    statusLine.textContent = '✅ Show finished! Press Play to replay or Record to save.';
+    statusLine.textContent = 'Show finished!';
     updatePlayButtons();
     if (mediaRecorder && mediaRecorder.state === 'recording') {
       stopRecording();
@@ -843,6 +1097,13 @@
       stopRecording();
       return;
     }
+    const pf = runPackPreflight(false);
+    if (!pf.ok) {
+      renderPreflightModal(pf);
+      $('preflight-modal')?.classList.remove('hidden');
+      toast(`Preflight blocked recording: ${pf.blockingCount} issue(s).`);
+      return;
+    }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
       toast('Screen recording unavailable. Use produce_videos.py for full HD MP4!');
       return;
@@ -860,26 +1121,30 @@
       mediaRecorder = new MediaRecorder(mediaStream, { mimeType: mime, videoBitsPerSecond: 6000000 });
       mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
       mediaRecorder.onstop = () => {
+        const stem = `${getActivePack().id}_${settings.template}_${settings.aspect.replace(':', 'x')}`;
         const blob = new Blob(recordedChunks, { type: 'video/webm' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${getActivePack().id}_${settings.template}.webm`;
+        a.download = `${stem}.webm`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
         recordBtn.classList.remove('is-recording');
         recordBtn.innerHTML = '<span class="btn-ic">●</span><span class="btn-tx">Record</span>';
         recPill.classList.add('hidden');
-        document.body.classList.remove('clean-stage');
+        settings.exportMode = false;
+        applyExportModeUI();
         if (mediaStream) mediaStream.getTracks().forEach((t) => t.stop());
-        toast('✅ Video downloaded as WebM!');
+        downloadSidecar(stem);
+        toast('Video + JSON sidecar downloaded!');
       };
+      settings.exportMode = true;
+      applyExportModeUI();
       mediaRecorder.start();
       recordBtn.classList.add('is-recording');
       recordBtn.innerHTML = '<span class="btn-ic">■</span><span class="btn-tx">Stop Rec</span>';
-      recPill.classList.remove('hidden');
-      document.body.classList.add('clean-stage');
-      await sleep(300, runToken);
+      if (!isCleanCaptureActive()) recPill.classList.remove('hidden');
+      await sleep(250, runToken);
       startPlayback(0);
     } catch {
       toast('Recording cancelled.');
@@ -1226,6 +1491,8 @@
     $('opt-intro').checked = settings.intro;
     $('opt-shuffle').checked = settings.shuffle;
     $('opt-captions').checked = settings.captions;
+    const uic = $('opt-show-ui-capture');
+    if (uic) uic.checked = Boolean(settings.showUIInCapture);
     updateCliCommand();
     $('director-modal').classList.remove('hidden');
   }
@@ -1378,7 +1645,7 @@
     });
     $('download-tpl-btn').addEventListener('click', () => {
       const sample = 'name,image_url,emoji,category,diet,sound,food,habitat,color,fact\nMango,https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Mango/3D/mango_3d.png,🥭,fruit,,Yummy!,Sweet Tropical,Mango Tree,#f97316,Mango is called the King of Fruits!\nElephant,https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Elephant/3D/elephant_3d.png,🐘,animal,herbivore,Trumpet!,Leaves & Fruit,Savanna,#10b981,Elephants love munching fresh leaves!\nLion,https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/Lion/3D/lion_3d.png,🦁,animal,carnivore,ROAR!,Meat,Savanna,#ef4444,A lion roar can be heard miles away!\n';
-      downloadFile('wonderkids_template.csv', sample, 'text/csv;charset=utf-8');
+      downloadFile('ask_kids_template.csv', sample, 'text/csv;charset=utf-8');
       toast('Downloaded CSV template!');
     });
 
@@ -1398,6 +1665,52 @@
         populatePackSelect();
         applyStageAppearance();
       });
+    });
+
+    // Preflight & Export Mode controls
+    $('preflight-btn')?.addEventListener('click', () => {
+      const rep = runPackPreflight(true);
+      renderPreflightModal(rep);
+      $('preflight-modal')?.classList.remove('hidden');
+    });
+    $('preflight-banner-open-btn')?.addEventListener('click', () => {
+      const rep = runPackPreflight(true);
+      renderPreflightModal(rep);
+      $('preflight-modal')?.classList.remove('hidden');
+    });
+    $('preflight-banner-dismiss-btn')?.addEventListener('click', () => $('preflight-banner')?.classList.add('hidden'));
+    $('close-preflight-modal')?.addEventListener('click', () => { isPreflightAuditioning = false; cancelSpeech(); $('preflight-modal')?.classList.add('hidden'); });
+    $('done-preflight-btn')?.addEventListener('click', () => { isPreflightAuditioning = false; cancelSpeech(); $('preflight-modal')?.classList.add('hidden'); });
+    $('preflight-recheck-btn')?.addEventListener('click', () => renderPreflightModal(runPackPreflight(true)));
+    $('preflight-export-sidecar-btn')?.addEventListener('click', () => downloadSidecar());
+    $('preflight-play-all-btn')?.addEventListener('click', async () => {
+      const rep = lastPreflightReport || runPackPreflight(false);
+      isPreflightAuditioning = true;
+      $('preflight-play-all-btn')?.classList.add('hidden');
+      $('preflight-stop-btn')?.classList.remove('hidden');
+      for (const it of rep.items) {
+        if (!isPreflightAuditioning) break;
+        await speak(it.spokenScript, runToken);
+        await sleep(160, runToken);
+      }
+      isPreflightAuditioning = false;
+      $('preflight-stop-btn')?.classList.add('hidden');
+      $('preflight-play-all-btn')?.classList.remove('hidden');
+    });
+    $('preflight-stop-btn')?.addEventListener('click', () => {
+      isPreflightAuditioning = false;
+      cancelSpeech();
+      $('preflight-stop-btn')?.classList.add('hidden');
+      $('preflight-play-all-btn')?.classList.remove('hidden');
+    });
+    $('export-mode-btn')?.addEventListener('click', () => {
+      settings.exportMode = !settings.exportMode;
+      applyExportModeUI();
+    });
+    $('opt-show-ui-capture')?.addEventListener('change', (e) => {
+      settings.showUIInCapture = Boolean(e.target.checked);
+      saveSettings();
+      applyExportModeUI();
     });
 
     // Director modal
@@ -1446,7 +1759,7 @@
   function restartBtn() { return $('restart-btn'); }
 
   /* ==================== AUTOMATION API (FOR produce_videos.py) ==================== */
-  window.WONDERKIDS_STUDIO = {
+  const STUDIO_API = {
     loadPack(packObj) {
       const clean = {
         id: packObj.id || 'injected',
@@ -1467,6 +1780,7 @@
       applyStageAppearance();
       rebuildSlides();
       goToSlide(0, true);
+      runPackPreflight(false);
       return clean.items.length;
     },
     configure(opts = {}) {
@@ -1481,8 +1795,11 @@
       if (opts.channelIcon) settings.channelIcon = opts.channelIcon;
       if (opts.outroTitle) settings.outroTitle = opts.outroTitle;
       if (opts.outroSub) settings.outroSub = opts.outroSub;
-      if (opts.cleanStage) document.body.classList.add('clean-stage');
+      if (typeof opts.showUIInCapture === 'boolean') settings.showUIInCapture = opts.showUIInCapture;
+      if (opts.cleanStage || opts.exportMode) settings.exportMode = true;
+      else if (opts.exportMode === false) settings.exportMode = false;
       templateSelect.value = settings.template;
+      applyExportModeUI();
       applyStageAppearance();
       rebuildSlides();
       goToSlide(0, true);
@@ -1500,6 +1817,12 @@
       renderThumbnailView();
       return true;
     },
+    runPreflight() {
+      return runPackPreflight(false);
+    },
+    getExportManifest() {
+      return buildExportManifest();
+    },
     getState() {
       return {
         packId: activePackId,
@@ -1511,22 +1834,49 @@
         isPlaying,
         isFinished,
         isThumbnailMode,
+        channelName: settings.channelName,
       };
     },
     listPacks() {
       return packs.map((p) => ({ id: p.id, title: p.title, count: p.items.length }));
     },
   };
+  window.ASK_KIDS_STUDIO = STUDIO_API;
+  window.WONDERKIDS_STUDIO = STUDIO_API; // Backward-compatibility alias
+
+  function applyUrlParams() {
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get('export') === '1' || qs.get('export') === 'true' || qs.get('capture') === '1') {
+        settings.exportMode = true;
+      }
+      if (qs.get('showUI') === '1' || qs.get('showUi') === '1') {
+        settings.showUIInCapture = true;
+      }
+      if (qs.has('pack') && packs.some((p) => p.id === qs.get('pack'))) {
+        activePackId = qs.get('pack');
+        packSelect.value = activePackId;
+      }
+      if (qs.has('template')) {
+        settings.template = qs.get('template');
+        templateSelect.value = settings.template;
+      }
+      if (qs.has('aspect')) settings.aspect = qs.get('aspect');
+    } catch {}
+  }
 
   /* ==================== BOOT ==================== */
   initPacks();
+  applyUrlParams();
   populatePackSelect();
   templateSelect.value = settings.template;
   $('sfx-toggle-btn').classList.toggle('active', settings.sfxOn);
   $('voice-toggle-btn').classList.toggle('active', settings.voiceOn);
+  applyExportModeUI();
   applyStageAppearance();
   rebuildSlides();
   renderCurrentSlideStatic();
   bindEvents();
   populateVoices();
+  runPackPreflight(false);
 })();

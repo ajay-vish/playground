@@ -49,7 +49,7 @@ PRESETS = [
     (4, "set5_arrow"),
 ]
 
-DEFAULT_BATCH_DIR = Path(__file__).resolve().parent / "videos" / "batch_1x"
+DEFAULT_BATCH_DIR = Path(__file__).resolve().parent.parent / "videos" / "batch_1x"
 
 
 def is_valid_mp4(mp4_path: Path) -> bool:
@@ -105,8 +105,21 @@ def run_one_job(job: dict) -> dict:
             )
             if not is_valid_mp4(out_path):
                 raise RuntimeError("Encoded MP4 failed FFmpeg stream validation.")
+            sidecar_path = out_path.with_suffix(".sidecar.json")
+            sidecar_meta = {}
+            if sidecar_path.exists():
+                try:
+                    sc = json.loads(sidecar_path.read_text(encoding="utf-8"))
+                    sidecar_meta = {
+                        "sidecar_json": str(sidecar_path),
+                        "actual_duration_s": sc.get("durationSec"),
+                        "actual_range": (sc.get("range") or {}).get("label"),
+                    }
+                except Exception:
+                    sidecar_meta = {"sidecar_json": str(sidecar_path)}
             return {
                 **job,
+                **sidecar_meta,
                 "status": "ok",
                 "attempt": attempt,
                 "elapsed_s": round(time.monotonic() - t0, 1),

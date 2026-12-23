@@ -1,0 +1,138 @@
+name: Auto Produce & Schedule Kids YouTube Video
+
+on:
+  schedule:
+    # Runs every day at 01:30 UTC (07:00 AM IST) — gives plenty of time before the 10:00 AM slot.
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+    inputs:
+      pack:
+        description: "Pack name (fruits, herbivores, carnivores, animals, omnivores, vegetables, or random)"
+        required: false
+        default: "random"
+      template:
+        description: "Template (random, showcase, quiz, sort, spell, shorts, grid)"
+        required: false
+        default: "random"
+      aspect:
+        description: "Aspect ratio (random, 16:9, 9:16)"
+        required: false
+        default: "random"
+      schedule_mode:
+        description: "10:00 AM slot strategy (best-day or next-free)"
+        required: false
+        default: "best-day"
+      dry_run:
+        description: "Skip YouTube upload and only preview metadata + slot"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auto-youtube-kids
+  cancel-in-progress: false
+
+jobs:
+  produce-and-schedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: kids_production_house
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: kids_production_house/requirements.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Install Playwright Chromium & system dependencies
+        run: python -m playwright install chromium --with-deps
+
+      - name: Pick random video job
+        id: pick
+        run: |
+          python pick_random_job.py \
+            --pack "${{ github.event.inputs.pack || 'random' }}" \
+            --template "${{ github.event.inputs.template || 'random' }}" \
+            --aspect "${{ github.event.inputs.aspect || 'random' }}"
+
+      - name: Render HD video, thumbnail, and SEO metadata
+        id: render
+        run: |
+          python produce_videos.py \
+            --input "${{ steps.pick.outputs.input }}" \
+            --template "${{ steps.pick.outputs.template }}" \
+            --aspect "${{ steps.pick.outputs.aspect }}" \
+            --theme "${{ steps.pick.outputs.theme }}" \
+            --voice "${{ steps.pick.outputs.voice }}" \
+            --output "${{ steps.pick.outputs.output_mp4 }}"
+
+      - name: Upload generated video & metadata as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ask-kids-${{ steps.pick.outputs.pack_id }}-${{ steps.pick.outputs.template }}-${{ github.run_number }}
+          path: |
+            kids_production_house/${{ steps.pick.outputs.output_mp4 }}
+            kids_production_house/${{ steps.pick.outputs.thumbnail_png }}
+            kids_production_house/${{ steps.pick.outputs.seo_txt }}
+            kids_production_house/${{ steps.pick.outputs.meta_json }}
+          retention-days: 14
+
+      - name: Upload & schedule on YouTube (next best 10:00 AM slot)
+        id: yt
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          YT_TIMEZONE: ${{ vars.YT_TIMEZONE || 'Asia/Kolkata' }}
+          YT_PUBLISH_HOUR: ${{ vars.YT_PUBLISH_HOUR || '10' }}
+          YT_SCHEDULE_MODE: ${{ github.event.inputs.schedule_mode || vars.YT_SCHEDULE_MODE || 'best-day' }}
+          YT_MADE_FOR_KIDS: ${{ vars.YT_MADE_FOR_KIDS || 'true' }}
+        run: |
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ] || [ -z "$YT_CLIENT_ID" ] || [ -z "$YT_CLIENT_SECRET" ] || [ -z "$YT_REFRESH_TOKEN" ]; then
+            echo "Running upload_youtube.py in DRY-RUN mode (dry_run=true or YouTube secrets not yet set)."
+            python upload_youtube.py \
+              --meta "${{ steps.pick.outputs.meta_json }}" \
+              --video "${{ steps.pick.outputs.output_mp4 }}" \
+              --thumbnail "${{ steps.pick.outputs.thumbnail_png }}" \
+              --dry-run \
+              --write-result output/upload_result.json
+          else
+            python upload_youtube.py \
+              --meta "${{ steps.pick.outputs.meta_json }}" \
+              --video "${{ steps.pick.outputs.output_mp4 }}" \
+              --thumbnail "${{ steps.pick.outputs.thumbnail_png }}" \
+              --write-result output/upload_result.json
+          fi
+
+      - name: Write run summary
+        if: always()
+        run: |
+          {
+            echo "## 🎬 ASK Kids Auto Production Run #${{ github.run_number }}"
+            echo "- **Pack:** \`${{ steps.pick.outputs.pack_id }}\`"
+            echo "- **Template:** \`${{ steps.pick.outputs.template }}\` (\`${{ steps.pick.outputs.aspect }}\`)"
+            echo "- **Theme:** \`${{ steps.pick.outputs.theme }}\`"
+            echo "- **Voice:** \`${{ steps.pick.outputs.voice }}\`"
+            if [ -f output/upload_result.json ]; then
+              echo ""
+              echo "### YouTube Upload / Schedule"
+              echo '```json'
+              cat output/upload_result.json
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

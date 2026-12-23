@@ -1,4 +1,4 @@
-# WonderKids Studio — JSON / CSV Kids Video Production House
+# ASK Kids — JSON / CSV Kids Video Production House
 
 Create colorful, voiced, broadcast-ready **kids educational videos** for **Fruits, Vegetables, Herbivorous Animals, Carnivorous Animals, Omnivores**, or *any* topic simply by editing a **JSON** or **CSV** file!
 

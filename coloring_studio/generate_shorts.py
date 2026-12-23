@@ -51,7 +51,7 @@ PRESETS = [
     (3, "set4_arm"),
     (4, "set5_arrow"),
 ]
-DEFAULT_SHORTS_DIR = Path(__file__).resolve().parent / "videos" / "shorts"
+DEFAULT_SHORTS_DIR = Path(__file__).resolve().parent.parent / "videos" / "shorts"
 
 
 def probe_short(mp4_path: Path) -> tuple[bool, float]:
@@ -145,8 +145,22 @@ def run_one_short(job: dict) -> dict:
             ok, dur = probe_short(out_path)
             if not ok:
                 raise RuntimeError("Encoded Short MP4 failed FFmpeg stream validation.")
+            sidecar_path = out_path.with_suffix(".sidecar.json")
+            sidecar_meta = {}
+            if sidecar_path.exists():
+                try:
+                    sc = json.loads(sidecar_path.read_text(encoding="utf-8"))
+                    sidecar_meta = {
+                        "sidecar_json": str(sidecar_path),
+                        "actual_duration_s": sc.get("durationSec"),
+                        "actual_range": (sc.get("range") or {}).get("label"),
+                        "chapters": sc.get("chapters", []),
+                    }
+                except Exception:
+                    sidecar_meta = {"sidecar_json": str(sidecar_path)}
             return {
                 **job,
+                **sidecar_meta,
                 "status": "ok",
                 "attempt": attempt,
                 "duration_s": dur,
