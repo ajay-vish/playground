@@ -71,7 +71,7 @@
     christmasStopAfter: saved.christmasStopAfter && /^[A-Z]$/.test(saved.christmasStopAfter) ? saved.christmasStopAfter : 'Z',
     christmasAutoEnd: typeof saved.christmasAutoEnd === 'boolean' ? saved.christmasAutoEnd : true,
     christmasHoldSec: typeof saved.christmasHoldSec === 'number' ? Math.max(0.5, Math.min(1.5, saved.christmasHoldSec)) : 1.0,
-    christmasZoom: typeof saved.christmasZoom === 'boolean' ? saved.christmasZoom : true,
+    christmasZoom: typeof saved.christmasZoom === 'boolean' ? saved.christmasZoom : false,
     christmasBgm: false,
     hotspotCalibration: false,
     exportMode: false,
@@ -254,7 +254,7 @@
     if ($('match-preset-select')) $('match-preset-select').value = state.matchPreset;
     if ($('xmas-stop-select')) $('xmas-stop-select').value = state.christmasStopAfter || 'Z';
     if ($('xmas-auto-end-checkbox')) $('xmas-auto-end-checkbox').checked = Boolean(state.christmasAutoEnd !== false);
-    if ($('xmas-zoom-checkbox')) $('xmas-zoom-checkbox').checked = Boolean(state.christmasZoom !== false);
+    if ($('xmas-zoom-checkbox')) $('xmas-zoom-checkbox').checked = Boolean(state.christmasZoom === true);
     if ($('xmas-hold-slider')) $('xmas-hold-slider').value = String(state.christmasHoldSec != null ? state.christmasHoldSec : 1.0);
     if ($('xmas-hold-val')) $('xmas-hold-val').textContent = `${Number(state.christmasHoldSec != null ? state.christmasHoldSec : 1.0).toFixed(2).replace(/\.00$/, '.0')}s`;
     if ($('xmas-bgm-btn')) {
@@ -704,7 +704,7 @@
       if (qs.has('stopAfter')) props.christmasStopAfter = qs.get('stopAfter').toUpperCase();
       if (qs.has('autoEnd')) props.christmasAutoEnd = qs.get('autoEnd') !== '0' && qs.get('autoEnd') !== 'false';
       if (qs.has('holdSec')) props.christmasHoldSec = Number(qs.get('holdSec'));
-      if (qs.has('xmasZoom')) props.christmasZoom = qs.get('xmasZoom') !== '0' && qs.get('xmasZoom') !== 'false';
+      if (qs.has('xmasZoom')) props.christmasZoom = qs.get('xmasZoom') === '1' || qs.get('xmasZoom') === 'true';
       if (qs.has('xmasBgm')) props.christmasBgm = qs.get('xmasBgm') === '1' || qs.get('xmasBgm') === 'true';
       configureStudio(props);
     } catch (_) {}

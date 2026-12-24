@@ -296,7 +296,7 @@
         christmasStopAfter: st.christmasStopAfter || 'Z',
         christmasAutoEnd: Boolean(st.christmasAutoEnd !== false),
         christmasHoldSec: Number(st.christmasHoldSec != null ? st.christmasHoldSec : 1.0),
-        christmasZoom: Boolean(st.christmasZoom !== false)
+        christmasZoom: Boolean(st.christmasZoom === true)
       },
       chapters,
       spokenScript: sourceItems.map((it) => ({

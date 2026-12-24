@@ -849,7 +849,7 @@ def record_coloring_video(
     stop_after: str | None = None,
     auto_end: bool = True,
     hold_sec: float | None = None,
-    xmas_zoom: bool = True,
+    xmas_zoom: bool = False,
     christmas_bgm: bool = False,
 ) -> Path:
     html_path = html_path.resolve()
@@ -1066,7 +1066,9 @@ def record_coloring_video(
                 url_flags += "&autoEnd=0"
             if hold_sec is not None:
                 url_flags += f"&holdSec={hold_sec}"
-            if not xmas_zoom:
+            if xmas_zoom:
+                url_flags += "&xmasZoom=1"
+            else:
                 url_flags += "&xmasZoom=0"
             page.goto(f"{html_path.as_uri()}?{url_flags}", wait_until="networkidle")
             page.evaluate("() => document.fonts ? document.fonts.ready : Promise.resolve()")
@@ -1120,6 +1122,7 @@ def record_coloring_video(
             if activity == "christmas-abcd":
                 props["christmasAutoEnd"] = bool(auto_end)
                 props["christmasZoom"] = bool(xmas_zoom)
+                props["christmasBgm"] = bool(use_synth_xmas_bgm)
                 if hold_sec is not None:
                     props["christmasHoldSec"] = float(hold_sec)
 
@@ -1407,7 +1410,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--stop-after", default=None, help="Christmas sheet stop letter (A-Z, e.g. H for A-H Short Cut or Z for full)")
     parser.add_argument("--no-auto-end", action="store_true", help="Disable auto-end after final Christmas sheet letter")
     parser.add_argument("--hold-sec", type=float, default=None, help="Merry Christmas sign-off hold duration (0.5-1.5s)")
-    parser.add_argument("--no-xmas-zoom", action="store_true", help="Disable camera pan/zoom on Christmas sheet")
+    parser.add_argument("--xmas-zoom", action="store_true", help="Enable camera pan/zoom on Christmas sheet (off by default to prevent scrolling)")
+    parser.add_argument("--no-xmas-zoom", action="store_true", help="Keep full A-Z Christmas sheet steady (default)")
     parser.add_argument("--christmas-bgm", action="store_true", help="Use synthesized festive Jingle Bells music-box BGM")
     parser.add_argument("--match-preset", choices=["letter-emoji", "number-icons", "animal-shadow", "color-splash", "baby-parent"], default=None, help="Match the Pairs preset")
     parser.add_argument("--cursor", choices=["marker", "marker-color", "hand-marker", "crayon", "magic-wand", "hide"], default=None, help="Dynamic cursor style override")
@@ -1496,7 +1500,7 @@ def main() -> int:
         stop_after=args.stop_after,
         auto_end=not args.no_auto_end,
         hold_sec=args.hold_sec,
-        xmas_zoom=not args.no_xmas_zoom,
+        xmas_zoom=bool(args.xmas_zoom and not args.no_xmas_zoom),
         christmas_bgm=args.christmas_bgm,
     )
     return 0

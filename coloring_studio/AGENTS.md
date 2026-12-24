@@ -29,7 +29,7 @@ Classic `<script>` tags loaded in dependency order (zero build step, 100% `file:
 | `stopAfter` | `A`–`Z` | Christmas sheet stop letter (default `Z`; e.g., `H` for A–H Short Cut) |
 | `autoEnd` | `1` / `0` | Christmas sheet auto-end after final letter (default `1`) |
 | `holdSec` | `0.5`–`1.5` | Christmas `"Merry Christmas!"` sign-off hold duration |
-| `xmasZoom` | `1` / `0` | Smooth camera pan/zoom toward active letter on Christmas sheet |
+| `xmasZoom` | `1` / `0` | Optional camera pan/zoom toward active letter (default `0` — steady full A–Z sheet, no scrolling) |
 | `xmasBgm` | `1` / `0` | Toggle built-in offline Jingle Bells synth BGM in preview mode |
 | `mode` | `ABC` / `123` / `FRUITS` | Coloring sub-mode |
 | `matchPreset` | `letter-emoji`, `number-icons`, `animal-shadow`, `color-splash`, `baby-parent` | Match the Pairs preset |

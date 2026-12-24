@@ -138,7 +138,7 @@
   }
 
   function isZoomEnabled() {
-    return !ASKKids.state || ASKKids.state.christmasZoom !== false;
+    return Boolean(ASKKids.state && ASKKids.state.christmasZoom === true);
   }
 
   function isPortraitLayout() {
@@ -463,10 +463,10 @@
     cell.el.classList.add('is-completed');
   }
 
-  // Smooth clamped camera pan/zoom toward active cell while keeping festive sheet context visible
+  // Smooth clamped camera pan/zoom (opt-in only; default keeps full A–Z sheet stationary with zero scrolling)
   function focusCameraOnCell(cell, instant = false) {
     if (!cameraEl || !viewportEl || !cell || !cell.el || !isZoomEnabled()) {
-      resetCamera(instant);
+      resetCamera(true);
       return Promise.resolve();
     }
     const isPortrait = isPortraitLayout();
