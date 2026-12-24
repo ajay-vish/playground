@@ -6,6 +6,7 @@ Read this file first before scanning the repo. It captures the current folder la
 - **Brand name:** Always **`ASK Kids`**. Never output or reintroduce `WonderKids Studio` / `wonderkids`.
 - **Audience / Tone:** YouTube **Made for Kids** (`made_for_kids: true`, category `27` Education).
 - **Outro copy:** Keep warm and kid-safe (e.g., `"Great Job, Superstar!"` / `"Keep Learning & Smiling with ASK Kids!"`). Do **not** use aggressive `"Like & Subscribe"` CTAs on end screens or descriptions.
+- **No photorealistic AI assets:** Do **not** add photorealistic AI-generated human imagery/video assets or metadata labels that make videos look like realistic AI-generated footage. Prefer clean stylized/cartoon **inline SVGs**, standard graphics, or real user-provided photos/audio.
 
 ## Repository Map
 ```text

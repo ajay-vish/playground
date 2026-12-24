@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ASK Kids — ABC &amp; 123 Coloring Studio</title>
+  <title>ASK Kids Learning Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,31 +12,121 @@
 </head>
 <body class="h-screen w-screen flex flex-col overflow-hidden text-slate-800">
 
-  <!-- Top Toolbar -->
+  <!-- Top Shared Studio Toolbar (strictly hidden in Clean Export Mode) -->
   <header id="studio-header" class="flex-shrink-0 bg-white/95 backdrop-blur border-b-2 border-amber-200 px-3 py-2 shadow-sm z-40">
     <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 max-w-[1880px] mx-auto">
 
-      <!-- Mode & Group Navigation -->
+      <!-- Activity Mode Selector & Prev/Next Navigation -->
       <div class="flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-xl p-1">
-        <button id="prev-group-btn" title="Previous Group" class="px-2.5 py-1 rounded-lg text-sm font-black bg-white hover:bg-amber-100 text-amber-800 border border-amber-200 transition active:scale-95">&lt;</button>
+        <button id="prev-group-btn" title="Previous Page / Round" class="px-2.5 py-1 rounded-lg text-sm font-black bg-white hover:bg-amber-100 text-amber-800 border border-amber-200 transition active:scale-95">&lt;</button>
+        <select id="activity-select" title="Choose Learning Activity" class="px-2 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-amber-950 border border-amber-500/40 focus:outline-none">
+          <option value="coloring">🎨 Coloring &amp; Spelling</option>
+          <option value="christmas-abcd">🎄 Christmas Full-Sheet ABCD</option>
+          <option value="match-pairs">🔗 Match the Pairs</option>
+          <option value="odd-one-out">🔍 Odd One Out</option>
+          <option value="missing-token">❓ Missing Letter / Number</option>
+          <option value="count-match">🔢 Count &amp; Match</option>
+        </select>
+        <button id="next-group-btn" title="Next Page / Round" class="px-2.5 py-1 rounded-lg text-sm font-black bg-white hover:bg-amber-100 text-amber-800 border border-amber-200 transition active:scale-95">&gt;</button>
+      </div>
+
+      <!-- Coloring Sub-Mode Controls (ABC / 123 / Fruits) -->
+      <div id="coloring-controls" class="flex items-center gap-1 bg-amber-50/70 border border-amber-200 rounded-xl p-1">
         <button id="mode-abc-btn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-amber-950 shadow-sm transition">ABC</button>
         <button id="mode-123-btn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white hover:bg-amber-100 text-slate-700 transition">123</button>
+        <button id="mode-fruits-btn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white hover:bg-amber-100 text-slate-700 transition">Fruits</button>
         <select id="batch-size-select" title="Items Per Screen" class="px-1.5 py-1 rounded-lg text-xs font-extrabold bg-white border border-amber-200 text-amber-900 focus:outline-none">
           <option value="1">1/pg</option>
           <option value="3" selected>3/pg</option>
           <option value="5">5/pg</option>
         </select>
-        <button id="next-group-btn" title="Next Group" class="px-2.5 py-1 rounded-lg text-sm font-black bg-white hover:bg-amber-100 text-amber-800 border border-amber-200 transition active:scale-95">&gt;</button>
       </div>
 
-      <!-- Custom Top / Bottom Text -->
+      <!-- Christmas Full-Sheet ABCD Controls (strictly hidden in Clean Export Mode) -->
+      <div id="christmas-controls" class="hidden flex flex-wrap items-center gap-1.5 bg-red-50 border border-red-200 rounded-xl px-2 py-1">
+        <span class="text-[11px] font-extrabold text-red-800 whitespace-nowrap">Stop</span>
+        <select id="xmas-stop-select" title="Full A–Z or Short Cut stop letter" class="px-1.5 py-0.5 rounded-lg text-xs font-extrabold bg-white border border-red-200 text-red-900 focus:outline-none">
+          <optgroup label="Quick Presets">
+            <option value="Z" selected>Full A–Z (26)</option>
+            <option value="H">A–H Short Cut (8)</option>
+            <option value="F">A–F Quick (6)</option>
+            <option value="M">A–M Half (13)</option>
+            <option value="P">A–P (16)</option>
+            <option value="T">A–T (20)</option>
+          </optgroup>
+          <optgroup label="Any Stop Letter">
+            <option value="A">Stop after A</option><option value="B">Stop after B</option><option value="C">Stop after C</option><option value="D">Stop after D</option>
+            <option value="E">Stop after E</option><option value="G">Stop after G</option><option value="I">Stop after I</option><option value="J">Stop after J</option>
+            <option value="K">Stop after K</option><option value="L">Stop after L</option><option value="N">Stop after N</option><option value="O">Stop after O</option>
+            <option value="Q">Stop after Q</option><option value="R">Stop after R</option><option value="S">Stop after S</option><option value="U">Stop after U</option>
+            <option value="V">Stop after V</option><option value="W">Stop after W</option><option value="X">Stop after X</option><option value="Y">Stop after Y</option>
+          </optgroup>
+        </select>
+        <label class="flex items-center gap-1 text-[11px] font-extrabold text-emerald-900 cursor-pointer whitespace-nowrap" title="Auto-end Short after final letter with Merry Christmas sign-off">
+          <input id="xmas-auto-end-checkbox" type="checkbox" class="accent-emerald-600 w-3.5 h-3.5" checked />
+          Auto-end
+        </label>
+        <label class="flex items-center gap-1 text-[11px] font-extrabold text-red-900 cursor-pointer whitespace-nowrap" title="Smoothly pan &amp; zoom camera toward each active letter">
+          <input id="xmas-zoom-checkbox" type="checkbox" class="accent-red-600 w-3.5 h-3.5" checked />
+          Zoom
+        </label>
+        <div class="flex items-center gap-1" title="Merry Christmas sign-off hold (0.5s – 1.5s)">
+          <span class="text-[10px] font-extrabold text-amber-900">Hold</span>
+          <input id="xmas-hold-slider" type="range" min="0.5" max="1.5" step="0.25" value="1" class="w-12 accent-amber-500" />
+          <span id="xmas-hold-val" class="text-[10px] font-black text-amber-900 w-7">1.0s</span>
+        </div>
+        <button id="xmas-bgm-btn" title="Toggle Festive Jingle Bells Background Music (offline synth, ducks during speech)" class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition active:scale-95 whitespace-nowrap">🎄 BGM</button>
+      </div>
+
+      <!-- Match the Pairs Preset Selector -->
+      <div id="match-preset-wrap" class="hidden flex items-center gap-1 bg-sky-50 border border-sky-200 rounded-xl px-2 py-1">
+        <span class="text-[11px] font-extrabold text-sky-700">Pairs</span>
+        <select id="match-preset-select" title="Match the Pairs Preset" class="px-1.5 py-0.5 rounded-lg text-xs font-extrabold bg-white border border-sky-200 text-sky-900 focus:outline-none">
+          <option value="letter-emoji">Letter → Picture</option>
+          <option value="number-icons">Number → Stars</option>
+          <option value="animal-shadow">Animal → Shadow</option>
+          <option value="color-splash">Color → Splash</option>
+          <option value="baby-parent">Baby → Parent</option>
+        </select>
+      </div>
+
+      <!-- Dynamic Cursor Style, Size & Calibration -->
+      <div class="flex items-center gap-1.5 bg-orange-50 border border-orange-200 rounded-xl px-2 py-1">
+        <span class="text-[11px] font-extrabold text-orange-800">Cursor</span>
+        <select id="cursor-style-select" title="Choose Cursor Style" class="px-1.5 py-0.5 rounded-lg text-xs font-extrabold bg-white border border-orange-200 text-slate-800 focus:outline-none">
+          <option value="marker">🖊 Marker</option>
+          <option value="marker-color">🎨 Color Marker</option>
+          <option value="hand-marker" selected>✋ Hand + Marker</option>
+          <option value="crayon">🖍 Crayon (Tilt)</option>
+          <option value="magic-wand">✨ Magic Wand</option>
+          <option value="hide">🚫 Hide Cursor</option>
+        </select>
+        <select id="cursor-size-select" title="Cursor Size" class="px-1.5 py-0.5 rounded-lg text-xs font-extrabold bg-white border border-orange-200 text-slate-700 focus:outline-none">
+          <option value="small">Small</option>
+          <option value="medium" selected>Medium</option>
+          <option value="large">Large</option>
+        </select>
+        <label class="flex items-center gap-1 text-[11px] font-extrabold text-orange-900 cursor-pointer whitespace-nowrap" title="Show Hotspot Calibration crosshair and tip offset nudges (Preview Mode only)">
+          <input id="hotspot-cal-checkbox" type="checkbox" class="accent-orange-600 w-3.5 h-3.5" />
+          Calibrate
+        </label>
+      </div>
+
+      <!-- Think Time Slider (0s - 3s) -->
+      <div class="flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 rounded-xl px-2 py-1" title="Pause before revealing answers so kids can shout the answer first">
+        <span class="text-[11px] font-extrabold text-indigo-800 whitespace-nowrap">Think</span>
+        <input id="think-time-slider" type="range" min="0" max="3" step="0.5" value="1.5" class="w-14 accent-indigo-500" />
+        <span id="think-time-val" class="text-[11px] font-black text-indigo-900 w-7">1.5s</span>
+      </div>
+
+      <!-- Custom Top / Bottom Text (Coloring) -->
       <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl p-1">
-        <input id="custom-top-input" type="text" maxlength="8" placeholder="Top" class="w-16 sm:w-20 px-2 py-1 text-xs font-bold rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300 uppercase text-center" />
-        <input id="custom-bottom-input" type="text" maxlength="8" placeholder="Bottom" class="w-16 sm:w-20 px-2 py-1 text-xs font-bold rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300 uppercase text-center" />
-        <button id="apply-custom-btn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-sky-500 hover:bg-sky-600 text-white transition active:scale-95">Apply</button>
+        <input id="custom-top-input" type="text" maxlength="8" placeholder="Top" class="w-14 sm:w-16 px-1.5 py-1 text-xs font-bold rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300 uppercase text-center" />
+        <input id="custom-bottom-input" type="text" maxlength="8" placeholder="Bottom" class="w-14 sm:w-16 px-1.5 py-1 text-xs font-bold rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300 uppercase text-center" />
+        <button id="apply-custom-btn" class="px-2 py-1 rounded-lg text-xs font-extrabold bg-sky-500 hover:bg-sky-600 text-white transition active:scale-95">Go</button>
       </div>
 
-      <!-- Font & Border Selectors -->
+      <!-- Font, Border & Background Theme -->
       <select id="font-select" title="Choose Font" class="px-2 py-1.5 rounded-xl text-xs font-extrabold bg-white border border-slate-200 text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-300">
         <option value="Nunito">Nunito</option>
         <option value="Fredoka">Fredoka</option>
@@ -62,44 +152,30 @@
         <option value="buttercup">🌼 Buttercup</option>
       </select>
 
-      <button id="randomize-btn" title="Randomize Background, Pattern, Border, Voice & Colors" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 shadow-sm transition active:scale-95">
-        🎲 Mix
-      </button>
+      <button id="randomize-btn" title="Mix Background, Pattern & Border" class="px-2 py-1.5 rounded-xl text-xs font-extrabold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 shadow-sm transition active:scale-95">🎲 Mix</button>
 
       <!-- SVG/PNG Upload -->
       <div class="flex items-center gap-1">
-        <label for="upload-outline-input" class="cursor-pointer px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition active:scale-95">
-          📂 SVG/PNG
-        </label>
+        <label for="upload-outline-input" class="cursor-pointer px-2 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition active:scale-95">📂 SVG</label>
         <input id="upload-outline-input" type="file" accept=".svg,.png,.jpg,.jpeg,image/*" class="hidden" />
         <button id="clear-outline-btn" title="Remove Uploaded Outline" class="hidden px-2 py-1.5 rounded-xl text-xs font-black bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-200">✕</button>
       </div>
 
-      <!-- Auto Play, Preflight & Record Video -->
-      <button id="preflight-btn" title="Check assets, icons &amp; TTS scripts before recording" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-500 hover:bg-indigo-600 text-white border border-indigo-600 shadow-sm transition active:scale-95">
-        🩺 Audio/Asset Preflight
-      </button>
-      <button id="export-mode-btn" title="Toggle Clean Export / Capture Mode (hides UI chrome)" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-teal-600 hover:bg-teal-700 text-white border border-teal-700 shadow-sm transition active:scale-95">
-        📺 Export Mode
-      </button>
-      <label class="flex items-center gap-1 text-[11px] font-extrabold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1 cursor-pointer whitespace-nowrap" title="Keep toolbars, swatches, cursor and status pills visible during video capture">
+      <!-- Preflight, Export Mode, Auto, Record & Sidecar -->
+      <button id="preflight-btn" title="Check assets, icons &amp; TTS scripts before recording" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-500 hover:bg-indigo-600 text-white border border-indigo-600 shadow-sm transition active:scale-95">🩺 Preflight</button>
+      <button id="export-mode-btn" title="Toggle Clean Export / Capture Mode (hides UI chrome)" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-teal-600 hover:bg-teal-700 text-white border border-teal-700 shadow-sm transition active:scale-95">📺 Export Mode</button>
+      <label class="flex items-center gap-1 text-[11px] font-extrabold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1 cursor-pointer whitespace-nowrap" title="Keep toolbars, swatches and pills visible during capture">
         <input id="show-ui-capture-checkbox" type="checkbox" class="accent-teal-600 w-3.5 h-3.5" />
-        Show UI in Capture
+        Show UI
       </label>
-      <button id="auto-play-btn" title="Auto-Color Letters & Numbers Hands-Free" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white border border-emerald-600 shadow-sm transition active:scale-95">
-        ▶ Auto
-      </button>
-      <button id="record-video-btn" title="Record screen & audio while Auto-Coloring, then auto-download video + JSON sidecar" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-red-500 hover:bg-red-600 text-white border border-red-600 shadow-sm transition active:scale-95">
-        🎬 Record Video
-      </button>
-      <button id="export-sidecar-btn" title="Download JSON sidecar with chapter timestamps, spoken script &amp; verified asset IDs" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition active:scale-95">
-        🧾 Sidecar JSON
-      </button>
+      <button id="auto-play-btn" title="Auto-Play Current Activity Hands-Free" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white border border-emerald-600 shadow-sm transition active:scale-95">▶ Auto</button>
+      <button id="record-video-btn" title="Record video &amp; download JSON sidecar" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-red-500 hover:bg-red-600 text-white border border-red-600 shadow-sm transition active:scale-95">🎬 Record</button>
+      <button id="export-sidecar-btn" title="Download JSON sidecar" class="px-2 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition active:scale-95">🧾 JSON</button>
 
       <!-- Voice Toggle, Picker & Spell Checkbox -->
       <div class="flex items-center gap-1.5 bg-purple-50 border border-purple-200 rounded-xl px-2 py-1">
         <button id="voice-toggle-btn" class="text-xs font-extrabold text-purple-800 whitespace-nowrap">🔊 Voice</button>
-        <select id="voice-select" title="Choose Soft Voice" class="max-w-[115px] text-[11px] font-bold bg-white border border-purple-200 rounded-lg px-1.5 py-0.5 text-slate-700 focus:outline-none">
+        <select id="voice-select" title="Choose Soft Voice" class="max-w-[105px] text-[11px] font-bold bg-white border border-purple-200 rounded-lg px-1.5 py-0.5 text-slate-700 focus:outline-none">
           <option value="">Auto Soft</option>
         </select>
         <label class="flex items-center gap-1 text-[11px] font-extrabold text-purple-900 cursor-pointer whitespace-nowrap">
@@ -108,24 +184,26 @@
         </label>
       </div>
 
-      <!-- Brush Size, Lock Lines, Eraser, Clear, Settings -->
-      <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
-        <span class="text-[11px] font-extrabold text-slate-500">Size</span>
-        <input id="brush-size-slider" type="range" min="18" max="90" value="52" class="w-16 accent-sky-500" />
+      <!-- Background Music Player (manual drawing, matching & all activities; ducks during speech) -->
+      <div class="flex items-center gap-1 bg-pink-50 border border-pink-200 rounded-xl px-2 py-1" title="Play cozy background music while drawing or matching (auto-ducks during voice)">
+        <button id="bgm-toggle-btn" class="text-xs font-extrabold text-pink-800 hover:bg-pink-100 rounded-lg px-1.5 py-0.5 whitespace-nowrap transition active:scale-95">🎵 Music</button>
+        <select id="bgm-track-select" title="Choose Background Music Track" class="max-w-[125px] text-[11px] font-bold bg-white border border-pink-200 rounded-lg px-1.5 py-0.5 text-slate-700 focus:outline-none"></select>
+        <button id="bgm-next-btn" title="Shuffle / Next Music Track" class="px-1.5 py-0.5 rounded-lg text-[11px] font-black bg-white hover:bg-pink-100 text-pink-700 border border-pink-200 transition active:scale-95">⏭</button>
+        <input id="bgm-volume-slider" type="range" min="0" max="100" value="28" title="Music Volume" class="w-12 accent-pink-500" />
+        <span id="bgm-volume-val" class="text-[10px] font-black text-pink-800 w-7">28%</span>
+        <label for="bgm-upload-input" title="Load your own MP3/WAV/OGG track" class="cursor-pointer px-1.5 py-0.5 rounded-lg text-[11px] font-black bg-white hover:bg-pink-100 text-pink-700 border border-pink-200 transition active:scale-95">📂</label>
+        <input id="bgm-upload-input" type="file" accept="audio/*" class="hidden" />
       </div>
 
-      <button id="lock-lines-btn" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-violet-100 text-violet-800 border border-violet-300 transition active:scale-95">
-        🔒 Inside
-      </button>
-      <button id="eraser-btn" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-white hover:bg-amber-100 text-slate-700 border border-slate-200 transition active:scale-95">
-        🧹 Eraser
-      </button>
-      <button id="clear-btn" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition active:scale-95">
-        🗑 Clear
-      </button>
-      <button id="settings-btn" title="Settings & Word Presets" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-white shadow-sm transition active:scale-95">
-        ⚙️ Settings
-      </button>
+      <!-- Brush Size, Lock Lines, Eraser, Clear, Settings -->
+      <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
+        <span class="text-[11px] font-extrabold text-slate-500">Brush</span>
+        <input id="brush-size-slider" type="range" min="18" max="90" value="52" class="w-14 accent-sky-500" />
+      </div>
+      <button id="lock-lines-btn" class="px-2 py-1.5 rounded-xl text-xs font-extrabold bg-violet-100 text-violet-800 border border-violet-300 transition active:scale-95">🔒 Inside</button>
+      <button id="eraser-btn" class="px-2 py-1.5 rounded-xl text-xs font-extrabold bg-white hover:bg-amber-100 text-slate-700 border border-slate-200 transition active:scale-95">🧹</button>
+      <button id="clear-btn" class="px-2 py-1.5 rounded-xl text-xs font-extrabold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition active:scale-95">🗑</button>
+      <button id="settings-btn" title="Settings &amp; Word Presets" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-white shadow-sm transition active:scale-95">⚙️</button>
     </div>
   </header>
 
@@ -138,9 +216,10 @@
     </div>
   </div>
 
-  <!-- Main Canvas Workspace -->
+  <!-- Main Shared Stage Workspace -->
   <main id="studio-main" class="flex-1 min-h-0 p-2 sm:p-4 flex items-center justify-center">
     <div id="canvas-card" class="relative w-full h-full max-w-[1680px] rounded-3xl bg-white shadow-xl border-4 border-amber-200 overflow-hidden flex flex-col">
+      <!-- Activity 1: Coloring & Spelling Canvas Stack -->
       <div id="canvas-stack" class="canvas-stack flex-1 min-h-0">
         <canvas id="paint-canvas"></canvas>
         <canvas id="outline-canvas" class="pointer-events-none"></canvas>
@@ -150,6 +229,8 @@
       <div id="callout-hud-dock" class="callout-hud-dock flex-shrink-0" aria-live="polite">
         <div id="spelling-layer" class="spelling-dock-inner"></div>
       </div>
+      <!-- Activities 2-5: Shared Modular Activity Stage -->
+      <div id="activity-stage" class="activity-stage hidden flex-1 min-h-0"></div>
     </div>
   </main>
 
@@ -166,25 +247,118 @@
     </div>
   </footer>
 
-  <!-- Big Cartoon Paintbrush Cursor -->
-  <svg id="brush-cursor" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path d="M54 6C57.5 9.5 57.5 15 54 18.5L26 46.5L17.5 38L45.5 10C49 6.5 50.5 2.5 54 6Z" fill="#D97706" stroke="#78350F" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M26 46.5L17.5 38L12 43.5L20.5 52L26 46.5Z" fill="#94A3B8" stroke="#334155" stroke-width="2.5" stroke-linejoin="round"/>
-    <path id="cursor-bristle-fill" d="M20.5 52L12 43.5C6.5 46 3 52 5 59C12 61 18 57.5 20.5 52Z" fill="#EF4444" stroke="#1E293B" stroke-width="2.8" stroke-linejoin="round"/>
-  </svg>
+  <!-- Full-Viewport Sparkle FX Canvas for Magic Wand Cursor -->
+  <canvas id="cursor-fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Hotspot Calibration Crosshair & Floating Nudge Panel (STRICTLY hidden in Export Mode) -->
+  <div id="hotspot-crosshair" class="hidden" aria-hidden="true">
+    <span class="xh-h"></span><span class="xh-v"></span><span class="xh-dot"></span>
+  </div>
+  <div id="calibration-panel" class="hidden fixed bottom-20 right-4 z-[10010] bg-white/95 backdrop-blur border-2 border-orange-300 rounded-2xl shadow-2xl p-3 w-64 text-xs">
+    <div class="flex items-center justify-between mb-2">
+      <span class="font-black text-orange-900">🎯 Hotspot Calibration</span>
+      <button id="cal-close-btn" class="w-6 h-6 rounded-full bg-slate-100 hover:bg-rose-100 font-black text-slate-700">✕</button>
+    </div>
+    <div class="text-[11px] font-bold text-slate-500 mb-2">Cursor: <span id="cal-cursor-label" class="text-slate-800">Hand + Marker</span></div>
+    <label class="flex items-center justify-between gap-2 mb-1.5 font-extrabold text-slate-700">
+      <span>X Offset</span>
+      <input id="cal-offset-x" type="range" min="-60" max="60" value="0" class="w-28 accent-orange-500" />
+      <span id="cal-offset-x-val" class="w-9 text-right font-mono">0px</span>
+    </label>
+    <label class="flex items-center justify-between gap-2 mb-2.5 font-extrabold text-slate-700">
+      <span>Y Offset</span>
+      <input id="cal-offset-y" type="range" min="-60" max="60" value="0" class="w-28 accent-orange-500" />
+      <span id="cal-offset-y-val" class="w-9 text-right font-mono">0px</span>
+    </label>
+    <div class="flex justify-end gap-2">
+      <button id="cal-reset-btn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-extrabold text-slate-700">Reset</button>
+    </div>
+  </div>
+
+  <!-- CURSOR 1: Hand Holding Color-Matched Marker (preserves existing ./assets/drawing_hand.png) -->
+  <div id="hand-cursor" class="studio-cursor" aria-hidden="true">
+    <img src="./assets/drawing_hand.png" alt="" draggable="false" />
+    <svg class="hand-nib-overlay" viewBox="0 0 720 746" xmlns="http://www.w3.org/2000/svg">
+      <polygon id="hand-nib-fill" points="7,51 12,50 17,50 22,51 27,53 32,56 37,62 39,58 34,67 29,67 24,70 19,67 14,63 9,57" fill="#EF4444" />
+    </svg>
+  </div>
+
+  <!-- CURSOR 2: Classic Chunky Marker Only (neutral rounded marker) -->
+  <div id="marker-cursor" class="studio-cursor" aria-hidden="true">
+    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Nib at (8, 92) -->
+      <path d="M8 92 L15 73 L27 85 Z" fill="#1E293B" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"/>
+      <!-- Collar -->
+      <path d="M15 73 L24 64 L36 76 L27 85 Z" fill="#E2E8F0" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round"/>
+      <!-- Chunky rounded barrel -->
+      <path d="M24 64 L66 22 C72 16 82 16 87 21 C92 26 92 36 86 42 L36 76 Z" fill="#F59E0B" stroke="#0F172A" stroke-width="4" stroke-linejoin="round"/>
+      <!-- Glossy highlight -->
+      <path d="M34 61 L69 26" stroke="#FEF3C7" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+      <!-- End cap -->
+      <path d="M64 24 C70 18 81 17 86 22 C91 27 90 38 84 44 L78 49 L59 30 Z" fill="#334155" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <!-- CURSOR 3: Dynamic Color-Matched Marker (nib + barrel accent follow active color) -->
+  <div id="marker-color-cursor" class="studio-cursor" aria-hidden="true">
+    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path class="cursor-color-accent" d="M8 92 L15 73 L27 85 Z" fill="#EF4444" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M15 73 L24 64 L36 76 L27 85 Z" fill="#F8FAFC" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M24 64 L66 22 C72 16 82 16 87 21 C92 26 92 36 86 42 L36 76 Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="4" stroke-linejoin="round"/>
+      <path class="cursor-color-accent" d="M33 56 L58 31 L71 44 L44 69 Z" fill="#EF4444" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M36 53 L56 33" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+      <path class="cursor-color-accent" d="M64 24 C70 18 81 17 86 22 C91 27 90 38 84 44 L78 49 L59 30 Z" fill="#EF4444" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <!-- CURSOR 4: Chunky Wax Crayon (follows active color + tilts with velocity vector) -->
+  <div id="crayon-cursor" class="studio-cursor" aria-hidden="true">
+    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Wax tip at (10, 90) -->
+      <path class="cursor-color-accent" d="M10 90 L16 69 L31 84 Z" fill="#EF4444" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round"/>
+      <!-- Paper wrapper body -->
+      <path class="cursor-color-accent" d="M16 69 L63 22 C69 16 79 16 84 21 C89 26 89 36 83 42 L31 84 Z" fill="#EF4444" stroke="#0F172A" stroke-width="4" stroke-linejoin="round"/>
+      <!-- Cream paper stripes -->
+      <path d="M25 60 L37 72 L45 64 L33 52 Z" fill="#FEF3C7" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M55 30 L67 42 L74 35 L62 23 Z" fill="#FEF3C7" stroke="#0F172A" stroke-width="3" stroke-linejoin="round"/>
+      <!-- Wavy crayon shine -->
+      <path d="M35 62 Q48 48 61 36" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" opacity="0.5"/>
+      <ellipse cx="48" cy="49" rx="7" ry="11" transform="rotate(-45 48 49)" fill="#0F172A" opacity="0.22"/>
+    </svg>
+  </div>
+
+  <!-- CURSOR 5: Magic Wand Pointer (glowing star + sparkles emitted via #cursor-fx-canvas) -->
+  <div id="wand-cursor" class="studio-cursor" aria-hidden="true">
+    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="wandGlowGrad" cx="50%" cy="50%" r="50%">
+          <stop id="wand-star-glow" offset="0%" stop-color="#FACC15" stop-opacity="0.95"/>
+          <stop offset="55%" stop-color="#FEF08A" stop-opacity="0.45"/>
+          <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <!-- Wand stick -->
+      <path d="M28 28 L85 85" stroke="#0F172A" stroke-width="14" stroke-linecap="round"/>
+      <path d="M28 28 L85 85" stroke="#A855F7" stroke-width="9" stroke-linecap="round"/>
+      <path d="M38 38 L78 78" stroke="#E9D5FF" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 8"/>
+      <!-- Glow halo centered at star tip (20, 20) -->
+      <circle cx="20" cy="20" r="20" fill="url(#wandGlowGrad)"/>
+      <!-- Glowing star -->
+      <path id="wand-star-fill" d="M20 3 L24.5 13.5 L36 14.5 L27.2 22 L29.8 33.5 L20 27.5 L10.2 33.5 L12.8 22 L4 14.5 L15.5 13.5 Z" fill="#FDE047" stroke="#F59E0B" stroke-width="2.6" stroke-linejoin="round"/>
+      <circle cx="17" cy="17" r="3" fill="#FFFFFF" opacity="0.9"/>
+    </svg>
+  </div>
 
   <!-- Toast Notification -->
   <div id="toast-msg" class="px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-extrabold shadow-lg"></div>
 
-  <!-- Subtle exit button only on hover in manual Export Mode (never during ?export=1 or recording) -->
-  <button id="export-exit-hint" class="px-3 py-1.5 rounded-full bg-slate-900/80 text-white text-xs font-extrabold shadow-lg border border-white/20">
-    ✕ Exit Export Mode
-  </button>
+  <!-- Subtle exit button only on hover in manual Export Mode -->
+  <button id="export-exit-hint" class="px-3 py-1.5 rounded-full bg-slate-900/80 text-white text-xs font-extrabold shadow-lg border border-white/20">✕ Exit Export Mode</button>
 
-  <!-- Floating Recording Status Pill (Top-Right Corner) -->
+  <!-- Floating Recording Status Pill -->
   <div id="rec-status-pill" class="hidden fixed top-16 right-4 z-50 px-4 py-1.5 rounded-full bg-slate-900/90 text-white text-xs font-extrabold shadow-lg flex items-center gap-2 border border-red-400">
     <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
-    <span id="rec-status-text">REC 00:00 / ~03:00</span>
+    <span id="rec-status-text">REC 00:00 / ~02:00</span>
   </div>
 
   <!-- Audio / Asset Preflight Modal -->
@@ -193,11 +367,10 @@
       <div class="px-5 py-4 border-b border-indigo-100 bg-indigo-50 flex items-center justify-between">
         <div>
           <h2 class="text-lg font-black text-slate-800">🩺 Audio &amp; Asset Preflight Check</h2>
-          <p class="text-xs font-bold text-slate-600">Validates every queued letter/number asset, icon integrity, and decoupled TTS pronunciation before export.</p>
+          <p class="text-xs font-bold text-slate-600">Validates every queued item asset, icon integrity, and decoupled TTS pronunciation across the active activity.</p>
         </div>
         <button id="close-preflight-btn" class="w-8 h-8 rounded-full bg-white hover:bg-rose-100 text-slate-700 font-black border border-slate-200">✕</button>
       </div>
-
       <div class="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-white">
         <div id="preflight-summary" class="text-xs font-extrabold text-slate-700">Ready to inspect active queue.</div>
         <div class="flex flex-wrap items-center gap-2">
@@ -207,12 +380,11 @@
           <button id="preflight-recheck-btn" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-100 hover:bg-indigo-200 text-indigo-900 border border-indigo-200 transition">↻ Re-check</button>
         </div>
       </div>
-
       <div class="flex-1 overflow-y-auto px-5 py-2">
         <table class="w-full text-left border-collapse">
           <thead class="sticky top-0 bg-white z-10 border-b border-slate-200">
             <tr class="text-[11px] font-black uppercase text-slate-400">
-              <th class="py-2 w-12">Item</th>
+              <th class="py-2 w-16">Item</th>
               <th class="py-2 w-16 text-center">Asset</th>
               <th class="py-2 w-32">Asset ID</th>
               <th class="py-2">Display Label</th>
@@ -224,7 +396,6 @@
           <tbody id="preflight-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
         </table>
       </div>
-
       <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
         <span class="text-[11px] font-bold text-slate-500">Blocking issues prevent clean export until resolved.</span>
         <div class="flex items-center gap-2">
@@ -240,13 +411,11 @@
     <div class="bg-white rounded-3xl shadow-2xl border-2 border-amber-200 w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-amber-100 bg-amber-50 flex items-center justify-between">
         <div>
-          <h2 class="text-lg font-black text-slate-800">⚙️ Letter &amp; Number Settings</h2>
-          <p class="text-xs font-bold text-slate-500">Customize presets, announcements, emojis, auto brush speed &amp; border tracing.</p>
+          <h2 class="text-lg font-black text-slate-800">⚙️ Studio &amp; Word Settings</h2>
+          <p class="text-xs font-bold text-slate-500">Customize presets, announcements, icons, auto brush speed &amp; border tracing.</p>
         </div>
         <button id="close-settings-btn" class="w-8 h-8 rounded-full bg-white hover:bg-rose-100 text-slate-700 font-black border border-slate-200">✕</button>
       </div>
-
-      <!-- Controls Row -->
       <div class="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center gap-4 bg-white">
         <div class="flex items-center gap-2">
           <span class="text-xs font-extrabold text-slate-700">Word Preset:</span>
@@ -259,24 +428,20 @@
             <option value="4">Set 5: Arrow, Bee, Duck</option>
           </select>
         </div>
-
         <div class="flex items-center gap-2">
           <span class="text-xs font-extrabold text-slate-700">Emoji Pop-up Threshold:</span>
           <input id="completion-threshold-slider" type="range" min="30" max="95" step="5" value="60" class="w-24 accent-emerald-500" />
           <span id="completion-threshold-value" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">60%</span>
         </div>
-
         <div class="flex items-center gap-2">
-          <span class="text-xs font-extrabold text-slate-700">Auto Brush Speed:</span>
+          <span class="text-xs font-extrabold text-slate-700">Auto Speed:</span>
           <input id="auto-speed-slider" type="range" min="1" max="5" step="1" value="3" class="w-24 accent-sky-500" />
           <span id="auto-speed-value" class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold">3x</span>
         </div>
-
         <label class="flex items-center gap-1.5 text-xs font-extrabold text-slate-700 cursor-pointer">
           <input id="trace-first-checkbox" type="checkbox" class="accent-violet-600 w-4 h-4" checked />
           Trace Border First
         </label>
-
         <div class="flex items-center gap-2">
           <span class="text-xs font-extrabold text-slate-700">Canvas Pattern:</span>
           <select id="bg-pattern-select" class="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-slate-50 border border-slate-200 text-slate-700">
@@ -289,12 +454,10 @@
             <option value="confetti">Pastel Confetti</option>
           </select>
         </div>
-
         <label class="flex items-center gap-1.5 text-xs font-extrabold text-slate-700 cursor-pointer">
           <input id="shuffle-colors-checkbox" type="checkbox" class="accent-amber-500 w-4 h-4" />
           Shuffle Paint Colors
         </label>
-
         <div class="flex items-center gap-1.5">
           <span class="text-xs font-extrabold text-slate-700">123 Range:</span>
           <input id="num-start-input" type="number" min="0" max="999" value="1" class="w-14 px-2 py-1 rounded-lg text-xs font-bold border border-slate-200 text-center" />
@@ -304,28 +467,22 @@
           <input id="single-after-input" type="number" min="0" max="999" value="10" class="w-14 px-2 py-1 rounded-lg text-xs font-bold border border-slate-200 text-center" />
         </div>
       </div>
-
-      <!-- Filter -->
       <div class="px-5 py-2 border-b border-slate-100 bg-slate-50">
         <input id="settings-filter-input" type="text" placeholder="Filter (e.g. A, 1, Apple)..." class="w-full px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-300" />
       </div>
-
-      <!-- Scrollable Table -->
       <div class="flex-1 overflow-y-auto px-5 py-2">
         <table class="w-full text-left border-collapse">
           <thead class="sticky top-0 bg-white z-10 border-b border-slate-200">
             <tr class="text-[11px] font-black uppercase text-slate-400">
               <th class="py-2 w-12">Char</th>
               <th class="py-2">Announcement Phrase</th>
-              <th class="py-2 w-20 text-center">Emoji</th>
+              <th class="py-2 w-24 text-center">Icon / SVG</th>
               <th class="py-2 w-16 text-center">Test</th>
             </tr>
           </thead>
           <tbody id="settings-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
         </table>
       </div>
-
-      <!-- Footer -->
       <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
         <button id="reset-settings-btn" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200">Reset Defaults</button>
         <div class="flex items-center gap-2">
@@ -336,6 +493,19 @@
     </div>
   </div>
 
-  <script src="./app.js"></script>
+  <!-- Modular Classic Scripts (100% file:// and Playwright compatible with zero build step) -->
+  <script src="./js/core.js"></script>
+  <script src="./js/bgm_player.js"></script>
+  <script src="./data/question_banks.js"></script>
+  <script src="./js/cursor_engine.js"></script>
+  <script src="./js/timeline_export.js"></script>
+  <script src="./js/shell.js"></script>
+  <script src="./js/activities/coloring.js"></script>
+  <script src="./js/activities/christmas_sheet.js"></script>
+  <script src="./js/activities/match_pairs.js"></script>
+  <script src="./js/activities/odd_one_out.js"></script>
+  <script src="./js/activities/missing_token.js"></script>
+  <script src="./js/activities/count_match.js"></script>
+  <script>window.ASKKids.boot();</script>
 </body>
 </html>

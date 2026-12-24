@@ -17,6 +17,7 @@ import asyncio
 import base64
 import ctypes
 import json
+import math
 import random
 import re
 import shutil
@@ -59,16 +60,16 @@ BG_THEME_IDS = ["sunny", "sky", "berry", "mint", "peach", "lavender", "ocean", "
 BG_PATTERN_IDS = ["none", "dots", "grid", "stripes", "stars", "waves", "confetti"]
 BORDER_STYLES = ["solid", "dashed", "dotted"]
 EDGE_VOICES = [
-    "en-US-AnaNeural",
-    "en-US-AriaNeural",
-    "en-US-JennyNeural",
-    "en-US-AvaNeural",
+    "en-US-EmmaMultilingualNeural",    # Cheerful, Clear, Conversational (best default for education)
+    "en-US-AvaMultilingualNeural",     # Expressive, Caring, Pleasant, Friendly
+    "en-US-AndrewMultilingualNeural",  # Warm, Confident, Authentic (male)
+    "en-IN-NeerjaExpressiveNeural",    # Friendly, Positive (Indian English)
     "en-US-EmmaNeural",
-    "en-GB-SoniaNeural",
-    "en-GB-LibbyNeural",
+    "en-US-AvaNeural",
+    "en-US-JennyNeural",
+    "en-GB-HollieNeural",
     "en-AU-NatashaNeural",
     "en-US-AndrewNeural",
-    "en-GB-RyanNeural",
 ]
 SAPI_VOICES = ["Microsoft Zira Desktop", "Microsoft David Desktop"]
 
@@ -164,8 +165,8 @@ class EdgeTtsSynthesizer:
     def __init__(
         self,
         ffmpeg_exe: str,
-        voice: str = "en-US-AnaNeural",
-        rate_pct: int = -14,
+        voice: str = "en-US-EmmaMultilingualNeural",
+        rate_pct: int = -4,
         fallback_sapi: SapiSynthesizer | None = None,
     ) -> None:
         self.ffmpeg_exe = ffmpeg_exe
@@ -511,6 +512,142 @@ def mix_clips_to_wav(
         wf.writeframes(out_pcm.tobytes())
 
 
+def mix_chimes_into_wav(
+    chime_events: list[tuple[str, float]],
+    video_start_ts: float,
+    total_duration_s: float,
+    wav_path: Path,
+) -> None:
+    """Overlays synthesized sparkle bell chimes into an existing mono 16-bit WAV track."""
+    if not chime_events or not wav_path.exists():
+        return
+    with wave.open(str(wav_path), "rb") as wf:
+        sr = wf.getframerate()
+        ch = wf.getnchannels()
+        sw = wf.getsampwidth()
+        raw = wf.readframes(wf.getnframes())
+    if sw != 2 or not sr:
+        return
+    pcm = array.array("h")
+    pcm.frombytes(raw)
+    if ch > 1:
+        pcm = array.array("h", pcm[::ch])
+    buf = list(pcm)
+    total_frames = len(buf)
+
+    def _add_tone(start_idx: int, freq: float, dur_s: float, amp: float, triangle: bool = False) -> None:
+        n = int(round(dur_s * sr))
+        attack = max(1, int(0.012 * sr))
+        for i in range(n):
+            idx = start_idx + i
+            if idx < 0 or idx >= total_frames:
+                continue
+            t = i / float(sr)
+            env = (i / float(attack)) if i < attack else math.exp(-4.6 * ((i - attack) / max(1.0, n - attack)))
+            phase = 2.0 * math.pi * freq * t
+            val = (2.0 / math.pi) * math.asin(math.sin(phase)) if triangle else math.sin(phase)
+            buf[idx] += int(round(val * env * amp * 32767.0))
+
+    for kind, ts in chime_events:
+        base_idx = int(round((ts - video_start_ts) * sr))
+        if kind == "xmas-bell":
+            _add_tone(base_idx, 880.0, 0.24, 0.14, False)
+            _add_tone(base_idx + int(0.045 * sr), 1318.51, 0.28, 0.11, True)
+            _add_tone(base_idx + int(0.09 * sr), 1760.0, 0.34, 0.06, False)
+        elif kind == "xmas-finale":
+            notes = [(523.25, 0.0, 0.36, 0.14), (659.25, 0.08, 0.36, 0.13), (783.99, 0.16, 0.38, 0.14),
+                     (1046.5, 0.24, 0.65, 0.16), (1318.51, 0.34, 0.68, 0.12), (1567.98, 0.42, 0.72, 0.08)]
+            for freq, off_s, dur_s, amp in notes:
+                _add_tone(base_idx + int(off_s * sr), freq, dur_s, amp, off_s < 0.2)
+        else:
+            _add_tone(base_idx, 523.25, 0.22, 0.12, True)
+            _add_tone(base_idx + int(0.08 * sr), 659.25, 0.24, 0.12, True)
+            _add_tone(base_idx + int(0.16 * sr), 783.99, 0.32, 0.13, False)
+
+    out_pcm = array.array("h", (max(-32768, min(32767, s)) for s in buf))
+    with wave.open(str(wav_path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(out_pcm.tobytes())
+
+
+def synth_christmas_bgm_wav(out_wav: Path, duration_s: float, sample_rate: int = 24000) -> Path:
+    """Synthesizes a warm, cheerful public-domain Jingle Bells music-box + soft sleigh-bell WAV."""
+    seq = [
+        (659.25, 1), (659.25, 1), (659.25, 2),
+        (659.25, 1), (659.25, 1), (659.25, 2),
+        (659.25, 1), (783.99, 1), (523.25, 1.5), (587.33, 0.5),
+        (659.25, 4),
+        (698.46, 1), (698.46, 1), (698.46, 1.5), (698.46, 0.5),
+        (698.46, 1), (659.25, 1), (659.25, 1), (659.25, 0.5), (659.25, 0.5),
+        (659.25, 1), (587.33, 1), (587.33, 1), (659.25, 1),
+        (587.33, 2), (783.99, 2),
+        (659.25, 1), (659.25, 1), (659.25, 2),
+        (659.25, 1), (659.25, 1), (659.25, 2),
+        (659.25, 1), (783.99, 1), (523.25, 1.5), (587.33, 0.5),
+        (659.25, 4),
+        (698.46, 1), (698.46, 1), (698.46, 1.5), (698.46, 0.5),
+        (698.46, 1), (659.25, 1), (659.25, 1), (659.25, 0.5), (659.25, 0.5),
+        (783.99, 1), (783.99, 1), (698.46, 1), (587.33, 1),
+        (523.25, 4),
+    ]
+    beat_s = 0.25
+    total_frames = max(sample_rate, int(round(max(2.0, duration_s + 1.0) * sample_rate)))
+    buf = [0.0] * total_frames
+    rng = random.Random(2026)
+
+    cursor_s = 0.0
+    step_idx = 0
+    while cursor_s < duration_s + 0.8:
+        freq, beats = seq[step_idx % len(seq)]
+        dur_s = beats * beat_s
+        s0 = int(round(cursor_s * sample_rate))
+        n = int(round(dur_s * 1.15 * sample_rate))
+        attack = max(1, int(0.01 * sample_rate))
+        # Music-box melody + harmonic octave sparkle
+        for i in range(n):
+            idx = s0 + i
+            if idx >= total_frames:
+                break
+            t = i / float(sample_rate)
+            env = (i / float(attack)) if i < attack else math.exp(-3.4 * ((i - attack) / max(1.0, n - attack)))
+            tri = (2.0 / math.pi) * math.asin(math.sin(2.0 * math.pi * freq * t))
+            bell = math.sin(2.0 * math.pi * freq * 2.0 * t)
+            buf[idx] += env * (0.28 * tri + 0.11 * bell)
+        # Warm soft bass pulse on downbeats
+        if step_idx % 2 == 0:
+            bass_f = 174.61 if freq >= 690 else (130.81 if freq >= 650 else 196.0)
+            bn = int(round(dur_s * 1.3 * sample_rate))
+            for i in range(bn):
+                idx = s0 + i
+                if idx >= total_frames:
+                    break
+                t = i / float(sample_rate)
+                env = (i / float(attack)) if i < attack else math.exp(-2.8 * ((i - attack) / max(1.0, bn - attack)))
+                buf[idx] += env * 0.12 * math.sin(2.0 * math.pi * bass_f * t)
+        # Gentle sleigh-bell shimmer every beat
+        shimmer_n = int(round(0.065 * sample_rate))
+        for b in range(max(1, int(math.ceil(beats)))):
+            b0 = int(round((cursor_s + b * beat_s) * sample_rate))
+            for i in range(shimmer_n):
+                idx = b0 + i
+                if idx >= total_frames:
+                    break
+                env = math.exp(-6.0 * (i / float(max(1, shimmer_n))))
+                buf[idx] += env * 0.032 * rng.uniform(-1.0, 1.0)
+        cursor_s += dur_s
+        step_idx += 1
+
+    out_pcm = array.array("h", (max(-32768, min(32767, int(round(s * 16000.0)))) for s in buf))
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(out_pcm.tobytes())
+    return out_wav
+
+
 def list_music_tracks(music_dir: Path | None = None) -> list[Path]:
     folder = (music_dir or DEFAULT_MUSIC_DIR).resolve()
     if not folder.exists() or not folder.is_dir():
@@ -703,6 +840,17 @@ def record_coloring_video(
     max_seconds: float | None = None,
     keep_temp: bool = False,
     ffmpeg_threads: int | None = None,
+    show_hand: bool = True,
+    activity: str = "coloring",
+    match_preset: str | None = None,
+    cursor_style: str | None = None,
+    cursor_size: str | None = None,
+    think_time: float | None = None,
+    stop_after: str | None = None,
+    auto_end: bool = True,
+    hold_sec: float | None = None,
+    xmas_zoom: bool = True,
+    christmas_bgm: bool = False,
 ) -> Path:
     html_path = html_path.resolve()
     if not html_path.exists():
@@ -721,7 +869,7 @@ def record_coloring_video(
         if not shuffle_colors:
             shuffle_colors = True
         if edge_rate_pct is None:
-            edge_rate_pct = rng.randint(-18, -10)
+            edge_rate_pct = rng.randint(-8, -2)
     else:
         if bg_theme == "random":
             bg_theme = rng.choice(BG_THEME_IDS)
@@ -730,7 +878,7 @@ def record_coloring_video(
         if border == "random":
             border = rng.choice(BORDER_STYLES)
         if edge_rate_pct is None:
-            edge_rate_pct = -14
+            edge_rate_pct = -4
 
     use_edge = tts_engine == "edge"
     if tts_engine == "auto":
@@ -755,7 +903,16 @@ def record_coloring_video(
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
-    chosen_bgm = pick_bgm_track(bgm, bgm_dir=bgm_dir, rng=rng)
+    use_synth_xmas_bgm = False
+    chosen_bgm = None
+    if bgm and str(bgm).strip().lower() in ("christmas", "jingle", "synth-christmas"):
+        use_synth_xmas_bgm = True
+    elif christmas_bgm and bgm is None:
+        use_synth_xmas_bgm = True
+    elif activity == "christmas-abcd" and bgm is None:
+        use_synth_xmas_bgm = True
+    else:
+        chosen_bgm = pick_bgm_track(bgm, bgm_dir=bgm_dir, rng=rng)
     resolved_bgm_offset = 0.0
     if chosen_bgm is not None:
         if bgm_offset_s is not None:
@@ -779,6 +936,7 @@ def record_coloring_video(
     )
     clips_by_seq: dict[int, SpeechClip] = {}
     clips_order: list[SpeechClip] = []
+    chime_events: list[tuple[str, float]] = []
     speech_cache: dict[str, tuple[Path, float, int, int, int, list[dict]]] = {}
     speech_cache_lock = threading.Lock()
     frames: list[tuple[float, Path]] = []
@@ -848,9 +1006,13 @@ def record_coloring_video(
                 if clip and clip.end_ts is None:
                     clip.end_ts = float(ts)
 
+            def py_log_chime(kind: str, ts: float):
+                chime_events.append((str(kind), float(ts)))
+
             page.expose_function("__pySynthSpeech", py_synth_speech)
             page.expose_function("__pyMarkSpeechStart", py_mark_speech_start)
             page.expose_function("__pyMarkSpeechEnd", py_mark_speech_end)
+            page.expose_function("__pyLogChime", py_log_chime)
 
             cdp = context.new_cdp_session(page)
 
@@ -876,93 +1038,95 @@ def record_coloring_video(
             cdp.on("Page.screencastFrame", on_frame)
 
             aspect_label = "9:16" if height > width else "16:9"
-            bgm_label = f"{chosen_bgm.name} ({bgm_volume_db:+.1f}dB{' ducked' if bgm_ducking else ''})" if chosen_bgm else "none"
+            bgm_label = (
+                f"synth-christmas ({bgm_volume_db:+.1f}dB{' ducked' if bgm_ducking else ''})"
+                if use_synth_xmas_bgm
+                else (f"{chosen_bgm.name} ({bgm_volume_db:+.1f}dB{' ducked' if bgm_ducking else ''})" if chosen_bgm else "none")
+            )
             print(
                 f"[1/4] Opening {html_path.name} ({width}x{height} {aspect_label} | "
                 f"voice={chosen_voice}, bg={bg_theme or 'sunny'}/{bg_pattern or 'none'}, "
                 f"border={border or 'solid'}, color_voice={'on' if announce_color else 'off'}, bgm={bgm_label})..."
             )
             url_flags = "export=1" if hide_header else "export=0&showUI=1"
+            url_flags += f"&activity={activity}"
+            if match_preset:
+                url_flags += f"&matchPreset={match_preset}"
+            if cursor_style:
+                url_flags += f"&cursor={cursor_style}"
+            else:
+                url_flags += "&hand=1" if show_hand else "&hand=0"
+            if cursor_size:
+                url_flags += f"&cursorSize={cursor_size}"
+            if think_time is not None:
+                url_flags += f"&thinkTime={think_time}"
+            if stop_after:
+                url_flags += f"&stopAfter={stop_after.upper()}"
+            if not auto_end:
+                url_flags += "&autoEnd=0"
+            if hold_sec is not None:
+                url_flags += f"&holdSec={hold_sec}"
+            if not xmas_zoom:
+                url_flags += "&xmasZoom=0"
             page.goto(f"{html_path.as_uri()}?{url_flags}", wait_until="networkidle")
             page.evaluate("() => document.fonts ? document.fonts.ready : Promise.resolve()")
             page.wait_for_timeout(400)
 
-            # Configure optional UI controls before recording starts
+            # Configure studio directly via API so hidden Export Mode controls are never clicked
+            props: dict = {
+                "activity": activity,
+                "announceColor": bool(announce_color),
+                "exportMode": bool(hide_header),
+                "showUIInCapture": not bool(hide_header),
+            }
+            if cursor_style:
+                props["cursorStyle"] = cursor_style
+            else:
+                props["showHand"] = bool(show_hand)
+            if cursor_size:
+                props["cursorSize"] = cursor_size
+            if match_preset:
+                props["matchPreset"] = match_preset
+            if think_time is not None:
+                props["thinkTime"] = float(think_time)
             if font:
-                page.select_option("#font-select", font)
-                page.evaluate("() => document.fonts ? document.fonts.ready : Promise.resolve()")
-                page.wait_for_timeout(350)
+                props["font"] = font
             if border:
-                page.select_option("#border-select", border)
-                page.wait_for_timeout(150)
-            if bg_theme or bg_pattern:
-                page.evaluate(
-                    """([t, p]) => { if (typeof applyVisualTheme === 'function') applyVisualTheme(t, p); }""",
-                    [bg_theme or "sunny", bg_pattern or "none"],
-                )
-                page.wait_for_timeout(150)
+                props["borderStyle"] = border
+            if bg_theme:
+                props["bgTheme"] = bg_theme
+            if bg_pattern:
+                props["bgPattern"] = bg_pattern
             if brush_size is not None:
-                page.evaluate(
-                    """(bs) => {
-                        state.brushSize = bs;
-                        const sl = document.getElementById('brush-size-slider');
-                        if (sl) sl.value = String(bs);
-                    }""",
-                    int(brush_size),
-                )
+                props["brushSize"] = int(brush_size)
             if shuffle_colors:
-                page.evaluate(
-                    """(sd) => {
-                        shuffleColorsEnabled = true;
-                        if (typeof buildAutoColorOrder === 'function') buildAutoColorOrder(true);
-                    }""",
-                    seed or 0,
-                )
-            if preset is not None or speed is not None:
-                page.click("#settings-btn")
-                if preset is not None:
-                    page.select_option("#word-preset-select", str(int(preset)))
-                    page.wait_for_timeout(100)
-                if speed is not None:
-                    speed_val = max(1, min(5, int(speed)))
-                    page.evaluate(
-                        """(spd) => {
-                            const s = document.getElementById('auto-speed-slider');
-                            s.value = String(spd);
-                            s.dispatchEvent(new Event('input', { bubbles: true }));
-                        }""",
-                        speed_val,
-                    )
-                page.click("#save-settings-btn")
-                page.wait_for_timeout(200)
+                props["shuffleColors"] = True
+            if preset is not None:
+                props["preset"] = int(preset)
+            if speed is not None:
+                props["speed"] = max(1, min(5, int(speed)))
+            if batch_size is not None:
+                props["batchSize"] = int(batch_size)
+            if num_start is not None:
+                props["numStart"] = int(num_start)
+            if num_end is not None:
+                props["numEnd"] = int(num_end)
+            if single_after is not None:
+                props["singleAfter"] = int(single_after)
+            if items is not None:
+                props["items"] = items
+            if stop_after:
+                props["christmasStopAfter"] = stop_after.upper()
+            if activity == "christmas-abcd":
+                props["christmasAutoEnd"] = bool(auto_end)
+                props["christmasZoom"] = bool(xmas_zoom)
+                if hold_sec is not None:
+                    props["christmasHoldSec"] = float(hold_sec)
 
-            if batch_size is not None or num_start is not None or num_end is not None or single_after is not None or items is not None or not announce_color:
-                props: dict = {"announceColor": bool(announce_color)}
-                if batch_size is not None:
-                    props["batchSize"] = int(batch_size)
-                if num_start is not None:
-                    props["numStart"] = int(num_start)
-                if num_end is not None:
-                    props["numEnd"] = int(num_end)
-                if single_after is not None:
-                    props["singleAfter"] = int(single_after)
-                if items is not None:
-                    props["items"] = items
-                page.evaluate("(p) => { if (typeof configureStudio === 'function') configureStudio(p); }", props)
-                page.wait_for_timeout(150)
-
-            if hide_header:
-                page.evaluate("""() => {
-                    if (typeof configureStudio === 'function') {
-                        configureStudio({ exportMode: true, showUIInCapture: false });
-                    } else {
-                        document.body.classList.add('export-mode');
-                        const h = document.getElementById('studio-header');
-                        if (h) h.classList.add('hidden');
-                        if (typeof resizeCanvases === 'function') resizeCanvases(false);
-                    }
-                }""")
-                page.wait_for_timeout(200)
+            page.evaluate("(p) => { if (typeof configureStudio === 'function') configureStudio(p); }", props)
+            if font:
+                page.evaluate("() => document.fonts ? document.fonts.ready : Promise.resolve()")
+            page.wait_for_timeout(200)
 
             # Fail-fast asset & TTS preflight check before screencast capture
             pf_report = page.evaluate("() => (typeof window.runPreflightCheck === 'function') ? window.runPreflightCheck() : { ok: true, blockingCount: 0, items: [] }")
@@ -971,36 +1135,47 @@ def record_coloring_video(
                 details = "; ".join(f"{it['token']}: {', '.join(it.get('issues', []))}" for it in bad[:6])
                 raise RuntimeError(f"Preflight validation blocked export ({pf_report.get('blockingCount')} issues): {details}")
 
-            modes_to_run = ["ABC", "123"] if mode.upper() == "BOTH" else [mode.upper()]
+            modes_to_run = [activity] if activity != "coloring" else (["ABC", "123"] if mode.upper() == "BOTH" else [mode.upper()])
 
             # Pre-synthesize TTS phrases before screencast starts so recording never stalls on network/TTS
-            planned_phrases = page.evaluate(
-                """(args) => {
-                    const [modes, cap, includeColor] = args;
-                    const out = [];
-                    const prevMode = state.mode;
-                    let itemCount = 0;
-                    for (const m of modes) {
-                        state.mode = m;
-                        for (const grp of getSequenceGroups()) {
-                            for (const tok of grp) {
-                                if (cap && itemCount >= cap) break;
-                                if (includeColor) {
-                                    const cIdx = autoColorOrder[itemCount % autoColorOrder.length] ?? (itemCount % ALL_COLORS.length);
-                                    out.push(`${ALL_COLORS[cIdx].name} color`);
+            if activity == "coloring":
+                planned_phrases = page.evaluate(
+                    """(args) => {
+                        const [modes, cap, includeColor] = args;
+                        const out = [];
+                        const prevMode = state.mode;
+                        let itemCount = 0;
+                        for (const m of modes) {
+                            state.mode = m;
+                            for (const grp of getSequenceGroups()) {
+                                for (const tok of grp) {
+                                    if (cap && itemCount >= cap) break;
+                                    if (includeColor) {
+                                        const cIdx = autoColorOrder[itemCount % autoColorOrder.length] ?? (itemCount % ALL_COLORS.length);
+                                        out.push(`${ALL_COLORS[cIdx].name} color`);
+                                    }
+                                    out.push(formatPhraseWithSpelling(tok, getItemPhrase(tok)));
+                                    itemCount++;
                                 }
-                                out.push(formatPhraseWithSpelling(tok, getItemPhrase(tok)));
-                                itemCount++;
+                                if (cap && itemCount >= cap) break;
                             }
                             if (cap && itemCount >= cap) break;
                         }
-                        if (cap && itemCount >= cap) break;
-                    }
-                    state.mode = prevMode;
-                    return Array.from(new Set(out));
-                }""",
-                [modes_to_run, 6 if (max_seconds is not None and max_seconds <= 25) else 0, bool(announce_color)],
-            )
+                        state.mode = prevMode;
+                        return Array.from(new Set(out));
+                    }""",
+                    [modes_to_run, 6 if (max_seconds is not None and max_seconds <= 25) else 0, bool(announce_color)],
+                )
+            else:
+                planned_phrases = page.evaluate(
+                    """() => {
+                        const m = (typeof window.getStudioExportManifest === 'function') ? window.getStudioExportManifest() : null;
+                        if (!m || !Array.isArray(m.spokenScript)) return [];
+                        const out = m.spokenScript.map(s => s.spoken).filter(Boolean);
+                        if (m.signOff && m.signOff.spoken) out.push(m.signOff.spoken);
+                        return Array.from(new Set(out));
+                    }"""
+                )
             if planned_phrases:
                 print(f"[prewarm] Synthesizing {len(planned_phrases)} voice clips...")
 
@@ -1030,15 +1205,16 @@ def record_coloring_video(
             page.wait_for_timeout(250)
 
             for m_idx, current_mode in enumerate(modes_to_run):
-                if current_mode == "123":
-                    page.evaluate("() => { if (typeof configureStudio === 'function') configureStudio({ mode: '123' }); else document.getElementById('mode-123-btn')?.click(); }")
-                    page.wait_for_timeout(300)
-                elif m_idx == 0 and current_mode == "ABC":
-                    page.evaluate("() => { if (typeof configureStudio === 'function') configureStudio({ mode: 'ABC' }); else document.getElementById('mode-abc-btn')?.click(); }")
-                    page.wait_for_timeout(200)
+                if activity == "coloring":
+                    if current_mode == "123":
+                        page.evaluate("() => { if (typeof configureStudio === 'function') configureStudio({ mode: '123' }); else document.getElementById('mode-123-btn')?.click(); }")
+                        page.wait_for_timeout(300)
+                    elif m_idx == 0 and current_mode == "ABC":
+                        page.evaluate("() => { if (typeof configureStudio === 'function') configureStudio({ mode: 'ABC' }); else document.getElementById('mode-abc-btn')?.click(); }")
+                        page.wait_for_timeout(200)
 
-                print(f"[2/4] Hitting Auto button (mode={current_mode})...")
-                page.evaluate("() => document.getElementById('auto-play-btn')?.click()")
+                print(f"[2/4] Starting Auto playback (activity={activity}, mode={current_mode})...")
+                page.evaluate("() => { if (typeof window.startAutoPlay === 'function') window.startAutoPlay(); else document.getElementById('auto-play-btn')?.click(); }")
 
                 while True:
                     elapsed = time.time() - rec_start_wall
@@ -1088,13 +1264,31 @@ def record_coloring_video(
             concat_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
         print(
-            f"[3/4] Captured {len(frames)} frames ({total_duration_s:.1f}s) and "
-            f"{len([c for c in clips_order if c.start_ts is not None])} voice clips. Mixing audio..."
+            f"[3/4] Captured {len(frames)} frames ({total_duration_s:.1f}s), "
+            f"{len([c for c in clips_order if c.start_ts is not None])} voice clips, "
+            f"{len(chime_events)} chimes. Mixing audio..."
         )
         voice_wav = tmp_dir / "voice_audio.wav"
         mix_clips_to_wav(clips_order, video_start_ts, total_duration_s, voice_wav)
+        if chime_events:
+            mix_chimes_into_wav(chime_events, video_start_ts, total_duration_s, voice_wav)
 
-        if chosen_bgm is not None:
+        if use_synth_xmas_bgm:
+            chosen_bgm_wav = tmp_dir / "synth_christmas_bgm.wav"
+            synth_christmas_bgm_wav(chosen_bgm_wav, total_duration_s)
+            mixed_wav = tmp_dir / "mixed_audio.wav"
+            print(f"[3b/4] Blending festive Jingle Bells music-box BGM (bed={bgm_volume_db:+.1f}dB, ducking={bgm_ducking})...")
+            mix_voice_and_bgm(
+                ffmpeg_exe=ffmpeg_exe,
+                voice_wav=voice_wav,
+                bgm_path=chosen_bgm_wav,
+                total_duration_s=total_duration_s,
+                out_wav=mixed_wav,
+                bgm_volume_db=bgm_volume_db,
+                ducking=bgm_ducking,
+                bgm_offset_s=0.0,
+            )
+        elif chosen_bgm is not None:
             mixed_wav = tmp_dir / "mixed_audio.wav"
             print(
                 f"[3b/4] Blending cozy BGM: {chosen_bgm.name} "
@@ -1149,7 +1343,8 @@ def record_coloring_video(
             "resolution": f"{width}x{height}",
             "fps": fps,
             "voice": chosen_voice,
-            "bgm": chosen_bgm.name if chosen_bgm else None,
+            "bgm": "synth-christmas (Jingle Bells)" if use_synth_xmas_bgm else (chosen_bgm.name if chosen_bgm else None),
+            "chimeCount": len(chime_events),
             "durationSec": round(float(total_duration_s), 2),
             "durationMs": int(round(total_duration_s * 1000)),
             "cleanExportMode": bool(hide_header),
@@ -1206,6 +1401,18 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--randomize", action="store_true", help="Randomize BG theme, pattern, border, colors, and voice")
     parser.add_argument("--seed", type=int, default=None, help="Optional RNG seed for reproducible randomization")
     parser.add_argument("--show-header", action="store_true", help="Keep top toolbar visible during recording")
+    parser.add_argument("--hand", action="store_true", default=True, help="Show stylized cartoon hand holding color-matched marker (default: on)")
+    parser.add_argument("--no-hand", action="store_true", help="Hide the cartoon hand marker cursor during capture")
+    parser.add_argument("--activity", choices=["coloring", "christmas-abcd", "match-pairs", "odd-one-out", "missing-token", "count-match"], default="coloring", help="Learning Studio activity module")
+    parser.add_argument("--stop-after", default=None, help="Christmas sheet stop letter (A-Z, e.g. H for A-H Short Cut or Z for full)")
+    parser.add_argument("--no-auto-end", action="store_true", help="Disable auto-end after final Christmas sheet letter")
+    parser.add_argument("--hold-sec", type=float, default=None, help="Merry Christmas sign-off hold duration (0.5-1.5s)")
+    parser.add_argument("--no-xmas-zoom", action="store_true", help="Disable camera pan/zoom on Christmas sheet")
+    parser.add_argument("--christmas-bgm", action="store_true", help="Use synthesized festive Jingle Bells music-box BGM")
+    parser.add_argument("--match-preset", choices=["letter-emoji", "number-icons", "animal-shadow", "color-splash", "baby-parent"], default=None, help="Match the Pairs preset")
+    parser.add_argument("--cursor", choices=["marker", "marker-color", "hand-marker", "crayon", "magic-wand", "hide"], default=None, help="Dynamic cursor style override")
+    parser.add_argument("--cursor-size", choices=["small", "medium", "large"], default=None, help="Dynamic cursor size")
+    parser.add_argument("--think-time", type=float, default=None, help="Think time pause before answers (0.0-3.0s)")
     parser.add_argument("--batch-size", type=int, default=None, help="Items per screen (e.g. 1, 3, 5)")
     parser.add_argument("--num-start", type=int, default=None, help="Start number for 123 mode (default 1)")
     parser.add_argument("--num-end", type=int, default=None, help="End number for 123 mode (default 10, up to 999)")
@@ -1232,12 +1439,15 @@ def main() -> int:
     width = args.width if args.width is not None else (1080 if args.short else 1920)
     height = args.height if args.height is not None else (1920 if args.short else 1080)
     batch_size = args.batch_size if args.batch_size is not None else (1 if args.short else None)
-    bgm = args.bgm if args.bgm is not None else ("random" if args.short else None)
+    bgm = args.bgm if args.bgm is not None else ("christmas" if args.activity == "christmas-abcd" else ("random" if args.short else None))
     aspect_tag = "9x16" if height > width else "16x9"
     if args.output is None:
         ts = time.strftime("%Y%m%d_%H%M%S")
         folder = DEFAULT_OUT_DIR / "shorts" if args.short else DEFAULT_OUT_DIR
-        out_path = folder / f"{args.mode.lower()}_coloring_{aspect_tag}_{ts}.mp4"
+        name_prefix = "christmas_abcd" if args.activity == "christmas-abcd" else f"{args.mode.lower()}_coloring"
+        if args.activity == "christmas-abcd" and args.stop_after:
+            name_prefix += f"_a_{args.stop_after.lower()}"
+        out_path = folder / f"{name_prefix}_{aspect_tag}_{ts}.mp4"
     else:
         out_path = args.output
 
@@ -1277,6 +1487,17 @@ def main() -> int:
         headed=args.headed,
         max_seconds=args.max_seconds,
         keep_temp=args.keep_temp,
+        show_hand=not args.no_hand,
+        activity=args.activity,
+        match_preset=args.match_preset,
+        cursor_style=args.cursor,
+        cursor_size=args.cursor_size,
+        think_time=args.think_time,
+        stop_after=args.stop_after,
+        auto_end=not args.no_auto_end,
+        hold_sec=args.hold_sec,
+        xmas_zoom=not args.no_xmas_zoom,
+        christmas_bgm=args.christmas_bgm,
     )
     return 0
 
