@@ -4,9 +4,23 @@ import {
   FaceLandmarker
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/vision_bundle.mjs";
 
-const HOLD_PRESETS = [1200, 2000, 5000];
+// Fast presets: 1s, 1.5s (default), 2s, 3s
+const HOLD_PRESETS = [1500, 2000, 3000, 1000];
 let holdIndex = 0;
 let holdDurationMs = HOLD_PRESETS[holdIndex];
+
+// Clean monochrome SVG icons matching the screenshot
+const ICONS = {
+  profile: '<svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4.4 0-8 2-8 4.5V20h16v-1.5c0-2.5-3.6-4.5-8-4.5z"/></svg>',
+  messages: '<svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/></svg>',
+  map: '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>',
+  library: '<svg viewBox="0 0 24 24"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm2 4v2h8V6H8zm0 4v2h8v-2H8z"/></svg>',
+  settings: '<svg viewBox="0 0 24 24"><path d="M19.1 12.9c.1-.3.1-.6.1-.9s0-.6-.1-.9l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.6-.9l-.4-2.6h-4l-.4 2.6a7.4 7.4 0 0 0-1.6.9l-2.5-1-2 3.5 2.1 1.6c-.1.3-.1.6-.1.9s0 .6.1.9l-2.1 1.6 2 3.5 2.5-1c.5.4 1 .7 1.6.9l.4 2.6h4l.4-2.6c.6-.2 1.1-.5 1.6-.9l2.5 1 2-3.5-2.1-1.6zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>',
+  back: '<svg viewBox="0 0 24 24"><path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/></svg>',
+  stats: '<svg viewBox="0 0 24 24"><path d="M3 17h4v4H3v-4zm7-6h4v10h-4V11zm7-8h4v18h-4V3z"/></svg>',
+  star: '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.6-5.2 4.6 1.6 6.8L12 16.8 5.8 20.3l1.6-6.8-5.2-4.6 6.9-.6z"/></svg>',
+  logout: '<svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v3H3v4h7v3zm9-14h-7v2h7v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/></svg>'
+};
 
 const SFX = (() => {
   let ctx = null;
@@ -20,22 +34,19 @@ const SFX = (() => {
     if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
   }
 
-  function tone({ freq = 700, endFreq = null, duration = 0.08, type = "sine", gain = 0.12, delay = 0 }) {
+  function tone({ freq = 700, endFreq = null, duration = 0.07, type = "sine", gain = 0.11, delay = 0 }) {
     if (!enabled) return;
     unlock();
     if (!ctx) return;
-
     const t = ctx.currentTime + delay;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, t);
     if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + duration);
-
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-
     osc.connect(g);
     g.connect(ctx.destination);
     osc.start(t);
@@ -50,25 +61,17 @@ const SFX = (() => {
       return enabled;
     },
     open() {
-      tone({ freq: 520, endFreq: 1040, duration: 0.12, type: "sine", gain: 0.13 });
-      tone({ freq: 1040, endFreq: 1320, duration: 0.14, type: "triangle", gain: 0.08, delay: 0.07 });
+      tone({ freq: 520, endFreq: 1040, duration: 0.11, type: "sine", gain: 0.12 });
+      tone({ freq: 1040, endFreq: 1320, duration: 0.12, type: "triangle", gain: 0.07, delay: 0.06 });
     },
-    close() {
-      tone({ freq: 820, endFreq: 300, duration: 0.16, type: "sine", gain: 0.11 });
-    },
-    hover() {
-      tone({ freq: 1120, endFreq: 1240, duration: 0.04, type: "sine", gain: 0.065 });
-    },
+    close() { tone({ freq: 820, endFreq: 300, duration: 0.14, type: "sine", gain: 0.1 }); },
+    hover() { tone({ freq: 1120, endFreq: 1240, duration: 0.035, type: "sine", gain: 0.06 }); },
     select() {
-      tone({ freq: 720, endFreq: 1080, duration: 0.065, type: "triangle", gain: 0.13 });
-      tone({ freq: 1080, endFreq: 1560, duration: 0.11, type: "sine", gain: 0.13, delay: 0.05 });
+      tone({ freq: 720, endFreq: 1080, duration: 0.06, type: "triangle", gain: 0.12 });
+      tone({ freq: 1080, endFreq: 1560, duration: 0.1, type: "sine", gain: 0.12, delay: 0.045 });
     },
-    back() {
-      tone({ freq: 600, endFreq: 360, duration: 0.1, type: "triangle", gain: 0.1 });
-    },
-    logout() {
-      tone({ freq: 580, endFreq: 220, duration: 0.25, type: "sine", gain: 0.12 });
-    }
+    back() { tone({ freq: 600, endFreq: 360, duration: 0.09, type: "triangle", gain: 0.09 }); },
+    logout() { tone({ freq: 580, endFreq: 220, duration: 0.22, type: "sine", gain: 0.11 }); }
   };
 })();
 
@@ -78,57 +81,57 @@ const MENU_DATA = [
   {
     id: "profile",
     label: "Profile",
-    icon: "👤",
+    icon: ICONS.profile,
     desc: "Your account at a glance.",
     subs: [
-      { id: "overview", label: "Overview", icon: "📋", desc: "Level 42 • HP 100% • Active" },
-      { id: "stats", label: "Stats", icon: "⚔️", desc: "STR 84 • AGI 91 • VIT 76 • DEX 88" },
-      { id: "achievements", label: "Achievements", icon: "🏆", desc: "Floor 1 Cleared • Solo Hunter" },
-      { id: "back", label: "Back", icon: "✕", desc: "Return to main menu.", isBack: true }
+      { id: "overview", label: "Overview", icon: ICONS.profile, desc: "Your account at a glance." },
+      { id: "stats", label: "Stats", icon: ICONS.stats, desc: "Level 42 • STR 84 • AGI 91 • DEX 88" },
+      { id: "achievements", label: "Achievements", icon: ICONS.star, desc: "Floor 1 Cleared • Solo Hunter" },
+      { id: "back", label: "Back", icon: ICONS.back, desc: "Return to main menu.", isBack: true }
     ]
   },
   {
     id: "messages",
     label: "Messages",
-    icon: "💬",
-    desc: "Party chats and friend alerts.",
+    icon: ICONS.messages,
+    desc: "Party chats and alerts.",
     subs: [
-      { id: "inbox", label: "Inbox", icon: "✉️", desc: "2 unread messages." },
-      { id: "party", label: "Party", icon: "👥", desc: "Raid ready at 20:00." },
-      { id: "back", label: "Back", icon: "✕", desc: "Return to main menu.", isBack: true }
+      { id: "inbox", label: "Inbox", icon: ICONS.messages, desc: "2 unread messages." },
+      { id: "party", label: "Party", icon: ICONS.profile, desc: "Raid ready at 20:00." },
+      { id: "back", label: "Back", icon: ICONS.back, desc: "Return to main menu.", isBack: true }
     ]
   },
   {
     id: "map",
     label: "Map",
-    icon: "🗺️",
-    desc: "Floor layout and teleport gates.",
+    icon: ICONS.map,
+    desc: "Floor layout and gates.",
     subs: [
-      { id: "floor", label: "Current Floor", icon: "📍", desc: "Town of Beginnings" },
-      { id: "teleport", label: "Teleport", icon: "🌀", desc: "Select a plaza gate." },
-      { id: "back", label: "Back", icon: "✕", desc: "Return to main menu.", isBack: true }
+      { id: "floor", label: "Current Floor", icon: ICONS.map, desc: "Town of Beginnings" },
+      { id: "teleport", label: "Teleport", icon: ICONS.star, desc: "Select a plaza gate." },
+      { id: "back", label: "Back", icon: ICONS.back, desc: "Return to main menu.", isBack: true }
     ]
   },
   {
     id: "library",
     label: "Library",
-    icon: "🎒",
-    desc: "Items, weapons, and skills.",
+    icon: ICONS.library,
+    desc: "Items, gear, and skills.",
     subs: [
-      { id: "weapons", label: "Weapons", icon: "🗡️", desc: "Elucidator • Dark Repulser" },
-      { id: "potions", label: "Potions", icon: "🧪", desc: "Healing Crystals x5" },
-      { id: "back", label: "Back", icon: "✕", desc: "Return to main menu.", isBack: true }
+      { id: "weapons", label: "Weapons", icon: ICONS.stats, desc: "Elucidator • Dark Repulser" },
+      { id: "potions", label: "Potions", icon: ICONS.star, desc: "Healing Crystals x5" },
+      { id: "back", label: "Back", icon: ICONS.back, desc: "Return to main menu.", isBack: true }
     ]
   },
   {
     id: "settings",
     label: "Settings",
-    icon: "⚙️",
-    desc: "Audio, display, and log out.",
+    icon: ICONS.settings,
+    desc: "System controls and log out.",
     subs: [
-      { id: "audio", label: "SFX Toggle", icon: "🔊", desc: "Toggle menu sound effects." },
-      { id: "logout", label: "Log Out", icon: "🚪", desc: "Disconnect from the game.", isLogout: true },
-      { id: "back", label: "Back", icon: "✕", desc: "Return to main menu.", isBack: true }
+      { id: "audio", label: "SFX Toggle", icon: ICONS.settings, desc: "Toggle menu sound effects." },
+      { id: "logout", label: "Log Out", icon: ICONS.logout, desc: "Disconnect from the game.", isLogout: true },
+      { id: "back", label: "Back", icon: ICONS.back, desc: "Return to main menu.", isBack: true }
     ]
   }
 ];
@@ -163,16 +166,20 @@ const audioBtn = document.getElementById("audio-btn");
 const cropBtn = document.getElementById("crop-btn");
 const toggleMenuBtn = document.getElementById("toggle-menu-btn");
 
+holdBtn.textContent = `Hold: ${(holdDurationMs / 1000).toFixed(1).replace(".0", "")}s`;
+
 let handLandmarker, faceLandmarker;
 let menuOpen = false;
 let hoveredEl = null;
 let hoverStartTime = 0;
+let frameCount = 0;
+let hasFace = false;
 
 function showToast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.add("show");
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2200);
+  showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2000);
 }
 
 function updateInfoCard(title, desc) {
@@ -249,6 +256,7 @@ function executeItem(el) {
     SFX.back();
     subMenuEl.innerHTML = "";
     document.querySelectorAll("#main-menu .menu-item").forEach(n => n.classList.remove("active"));
+    infoCardEl.classList.remove("visible");
     showToast("Back to Main Menu");
   } else if (el.dataset.logout === "true") {
     closeMenu("Logged out safely", true);
@@ -290,8 +298,8 @@ function drawHandSkeleton(lm) {
   });
   lm.forEach((pt, idx) => {
     ctx.beginPath();
-    ctx.arc(pt.x * w, pt.y * h, idx === 8 ? 6 : 3.5, 0, Math.PI * 2);
-    ctx.fillStyle = idx === 8 ? "#ff9e1b" : "#ffffff";
+    ctx.arc(pt.x * w, pt.y * h, idx === 8 ? 5.5 : 3, 0, Math.PI * 2);
+    ctx.fillStyle = idx === 8 ? "#f59b23" : "#ffffff";
     ctx.fill();
   });
 }
@@ -422,13 +430,17 @@ function loop() {
   if (video.currentTime !== lastVideoTime) {
     lastVideoTime = video.currentTime;
     const now = performance.now();
-    const faceRes = faceLandmarker.detectForVideo(video, now);
+    frameCount++;
+
+    // Throttle face detection to every 4th frame for smoother hand tracking
+    if (frameCount % 4 === 0) {
+      const faceRes = faceLandmarker.detectForVideo(video, now);
+      hasFace = Boolean(faceRes.faceLandmarks && faceRes.faceLandmarks.length > 0);
+      faceEl.textContent = hasFace ? "Detected" : "Searching";
+    }
+
     const handRes = handLandmarker.detectForVideo(video, now);
-
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    const hasFace = Boolean(faceRes.faceLandmarks && faceRes.faceLandmarks.length > 0);
-    faceEl.textContent = hasFace ? "Detected" : "Searching";
 
     if (handRes.landmarks && handRes.landmarks.length > 0) {
       const lm = handRes.landmarks[0];
