@@ -1,10 +1,14 @@
-import { MENU_TREE, SFX } from "./soa_audio.js?v=5";
+import { MENU_TREE, SFX } from "./soa_audio.js?v=6";
 
 const HOLD_PRESETS = [1000, 1500, 2000, 3000];
 const TILE_COOLDOWN_MS = 1400;
-const SWIPE_WINDOW_MS = 360;
-const SWIPE_MIN_DELTA_Y = 0.13; // Normalized downward travel to deploy menu
-const SWIPE_COOLDOWN_MS = 900;
+
+const SWIPE_MIN_MS = 160;
+const SWIPE_MAX_MS = 700;
+const SWIPE_DOWN_DELTA = 0.16;
+const SWIPE_LEFT_DELTA = 0.18;
+const SWIPE_COOLDOWN_MS = 1100;
+const GESTURE_DEBOUNCE_FRAMES = 2;
 
 let holdIdx = 0;
 let holdMs = HOLD_PRESETS[holdIdx];
@@ -21,7 +25,10 @@ let lastVideoTime = -1;
 let smoothX = null;
 let smoothY = null;
 let lastSwipeAt = 0;
-const yHistory = [];
+let candidateGesture = "NONE";
+let candidateCount = 0;
+let stableGesture = "NONE";
+const motionHistory = [];
 
 const stage = document.getElementById("stage");
 const video = document.getElementById("webcam");
@@ -85,23 +92,23 @@ function anchorMenuAt(screenX, screenY) {
     const menuH = rect.height || 280;
     const pad = 12;
 
-    // Place main menu slightly left of the swipe anchor so submenus can cascade outward
     const desiredLeft = screenX - menuW * 0.72;
     const desiredTop = screenY - menuH * 0.25;
 
     const clampedLeft = Math.max(pad, Math.min(sr.width - menuW - pad, desiredLeft));
-    const clampedTop = Math.max(pad + 54, Math.min(sr.height - menuH - pad, desiredTop));
+    const clampedTop = Math.max(pad + 68, Math.min(sr.height - menuH - pad, desiredTop));
 
     menuEl.style.left = `${clampedLeft}px`;
     menuEl.style.top = `${clampedTop}px`;
   });
 }
 
-function openMenu(anchorX = window.innerWidth * 0.62, anchorY = window.innerHeight * 0.35) {
+function openMenu(anchorX = window.innerWidth * 0.65, anchorY = window.innerHeight * 0.36) {
   menuOpen = true;
   path = [];
   hoveredEl = null;
   lockedKey = "";
+  hoverStart = 0;
   menuEl.classList.add("open");
   anchorMenuAt(anchorX, anchorY);
   SFX.open();
@@ -113,8 +120,10 @@ function closeMenu(msg, logout = false) {
   path = [];
   hoveredEl = null;
   lockedKey = "";
+  hoverStart = 0;
   smoothX = null;
   smoothY = null;
+  motionHistory.length = 0;
   menuEl.classList.remove("open");
   columnsEl.innerHTML = "";
   infoCard.classList.remove("visible");
@@ -128,21 +137,58 @@ function closeMenu(msg, logout = false) {
   if (msg) toast(msg);
 }
 
-function detectSwipeDown(lm, now) {
-  // Wrist (0) + index MCP (5) average Y for stable swipe detection
-  const y = (lm[0].y + lm[5].y) * 0.5;
-  yHistory.push({ y, t: now });
-  while (yHistory.length && now - yHistory[0].t > SWIPE_WINDOW_MS) {
-    yHistory.shift();
+function debounceGesture(raw) {
+  if (raw === candidateGesture) {
+    candidateCount++;
+  } else {
+    candidateGesture = raw;
+    candidateCount = 1;
   }
-  if (yHistory.length < 2 || now - lastSwipeAt < SWIPE_COOLDOWN_MS) return false;
-  const deltaY = y - yHistory[0].y;
-  if (deltaY >= SWIPE_MIN_DELTA_Y) {
+  if (candidateCount >= GESTURE_DEBOUNCE_FRAMES) {
+    stableGesture = raw;
+  }
+  return stableGesture;
+}
+
+function detectSwipe(lm, gesture, now) {
+  // Anchor on palm center (wrist 0 + middle MCP 9)
+  const x = (lm[0].x + lm[9].x) * 0.5;
+  const y = (lm[0].y + lm[9].y) * 0.5;
+
+  // Reject jumps that look like tracking loss/re-entry
+  const prev = motionHistory[motionHistory.length - 1];
+  if (prev && (Math.abs(x - prev.x) > 0.35 || Math.abs(y - prev.y) > 0.35)) {
+    motionHistory.length = 0;
+  }
+
+  motionHistory.push({ x, y, t: now });
+  while (motionHistory.length && now - motionHistory[0].t > SWIPE_MAX_MS) {
+    motionHistory.shift();
+  }
+
+  if (motionHistory.length < 3 || now - lastSwipeAt < SWIPE_COOLDOWN_MS) return null;
+
+  const first = motionHistory[0];
+  const dt = now - first.t;
+  if (dt < SWIPE_MIN_MS) return null;
+
+  const dy = y - first.y;
+  // In mirrored camera, moving hand right in screen space decreases normalized x
+  const dxScreen = first.x - x;
+
+  if (gesture === "OPEN_PALM" && dy >= SWIPE_DOWN_DELTA && Math.abs(dy) > Math.abs(dxScreen) * 1.25) {
     lastSwipeAt = now;
-    yHistory.length = 0;
-    return true;
+    motionHistory.length = 0;
+    return "SWIPE_DOWN";
   }
-  return false;
+
+  if (menuOpen && path.length > 0 && dxScreen <= -SWIPE_LEFT_DELTA && Math.abs(dxScreen) > Math.abs(dy) * 1.35) {
+    lastSwipeAt = now;
+    motionHistory.length = 0;
+    return "SWIPE_BACK";
+  }
+
+  return null;
 }
 
 function getLevels() {
@@ -234,10 +280,7 @@ function videoRect() {
 
 function normalizedToScreen(nx, ny) {
   const { rx, ry, rw, rh } = videoRect();
-  return {
-    x: rx + (1 - nx) * rw,
-    y: ry + ny * rh
-  };
+  return { x: rx + (1 - nx) * rw, y: ry + ny * rh };
 }
 
 function handlePointer(nx, ny) {
@@ -331,16 +374,25 @@ function loop() {
     if (hr.landmarks?.length) {
       const lm = hr.landmarks[0];
       visionEngine.drawSkeleton(ctx, canvas, lm);
-      const g = visionEngine.classifyGesture(lm);
-      const swipedDown = detectSwipeDown(lm, now);
-      gestureEl.textContent = swipedDown ? "SWIPE_DOWN" : g;
+      const rawGesture = visionEngine.classifyGesture(lm);
+      const gesture = debounceGesture(rawGesture);
+      const swipe = detectSwipe(lm, gesture, now);
 
-      if (swipedDown) {
+      gestureEl.textContent = swipe || gesture;
+
+      if (swipe === "SWIPE_DOWN" && !menuOpen) {
         const anchor = normalizedToScreen(lm[8].x, lm[8].y);
         openMenu(anchor.x, anchor.y);
-      } else if (g === "FIST" && menuOpen) {
+      } else if (swipe === "SWIPE_BACK" && menuOpen) {
+        path = path.slice(0, -1);
+        hoveredEl = null;
+        hoverStart = 0;
+        renderColumns();
+        SFX.close();
+        toast("Sub-menu closed");
+      } else if (gesture === "FIST" && menuOpen) {
         closeMenu("HUD stowed");
-      } else if (g === "POINT" && menuOpen) {
+      } else if (gesture === "POINT" && menuOpen) {
         handlePointer(lm[8].x, lm[8].y);
       } else {
         smoothX = null;
@@ -348,7 +400,10 @@ function loop() {
         cursorEl.style.display = "none";
       }
     } else {
-      yHistory.length = 0;
+      motionHistory.length = 0;
+      candidateGesture = "NONE";
+      candidateCount = 0;
+      stableGesture = "NONE";
       gestureEl.textContent = "None";
       smoothX = null;
       smoothY = null;
@@ -361,7 +416,7 @@ function loop() {
 renderColumns();
 loop();
 
-import("./soa_vision.js?v=5")
+import("./soa_vision.js?v=6")
   .then((mod) => mod.createVisionEngine().then((engine) => ({ ...engine, ...mod })))
   .then((engine) => {
     visionEngine = engine;
