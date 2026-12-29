@@ -1,7 +1,10 @@
-import { MENU_TREE, SFX } from "./soa_audio.js?v=4";
+import { MENU_TREE, SFX } from "./soa_audio.js?v=5";
 
 const HOLD_PRESETS = [1000, 1500, 2000, 3000];
 const TILE_COOLDOWN_MS = 1400;
+const SWIPE_WINDOW_MS = 360;
+const SWIPE_MIN_DELTA_Y = 0.13; // Normalized downward travel to deploy menu
+const SWIPE_COOLDOWN_MS = 900;
 
 let holdIdx = 0;
 let holdMs = HOLD_PRESETS[holdIdx];
@@ -17,6 +20,8 @@ let visionEngine = null;
 let lastVideoTime = -1;
 let smoothX = null;
 let smoothY = null;
+let lastSwipeAt = 0;
+const yHistory = [];
 
 const stage = document.getElementById("stage");
 const video = document.getElementById("webcam");
@@ -70,11 +75,35 @@ function setInfo(title, desc) {
   infoCard.classList.add("visible");
 }
 
-function openMenu() {
-  if (menuOpen) return;
-  menuOpen = true;
-  menuEl.classList.add("open");
+function anchorMenuAt(screenX, screenY) {
+  const sr = stage.getBoundingClientRect();
   renderColumns();
+
+  requestAnimationFrame(() => {
+    const rect = menuEl.getBoundingClientRect();
+    const menuW = rect.width || 220;
+    const menuH = rect.height || 280;
+    const pad = 12;
+
+    // Place main menu slightly left of the swipe anchor so submenus can cascade outward
+    const desiredLeft = screenX - menuW * 0.72;
+    const desiredTop = screenY - menuH * 0.25;
+
+    const clampedLeft = Math.max(pad, Math.min(sr.width - menuW - pad, desiredLeft));
+    const clampedTop = Math.max(pad + 54, Math.min(sr.height - menuH - pad, desiredTop));
+
+    menuEl.style.left = `${clampedLeft}px`;
+    menuEl.style.top = `${clampedTop}px`;
+  });
+}
+
+function openMenu(anchorX = window.innerWidth * 0.62, anchorY = window.innerHeight * 0.35) {
+  menuOpen = true;
+  path = [];
+  hoveredEl = null;
+  lockedKey = "";
+  menuEl.classList.add("open");
+  anchorMenuAt(anchorX, anchorY);
   SFX.open();
 }
 
@@ -97,6 +126,23 @@ function closeMenu(msg, logout = false) {
     SFX.close();
   }
   if (msg) toast(msg);
+}
+
+function detectSwipeDown(lm, now) {
+  // Wrist (0) + index MCP (5) average Y for stable swipe detection
+  const y = (lm[0].y + lm[5].y) * 0.5;
+  yHistory.push({ y, t: now });
+  while (yHistory.length && now - yHistory[0].t > SWIPE_WINDOW_MS) {
+    yHistory.shift();
+  }
+  if (yHistory.length < 2 || now - lastSwipeAt < SWIPE_COOLDOWN_MS) return false;
+  const deltaY = y - yHistory[0].y;
+  if (deltaY >= SWIPE_MIN_DELTA_Y) {
+    lastSwipeAt = now;
+    yHistory.length = 0;
+    return true;
+  }
+  return false;
 }
 
 function getLevels() {
@@ -186,13 +232,19 @@ function videoRect() {
   return { rx: sr.left + (sr.width - rw) / 2, ry: sr.top + (sr.height - rh) / 2, rw, rh };
 }
 
-function handlePointer(nx, ny) {
+function normalizedToScreen(nx, ny) {
   const { rx, ry, rw, rh } = videoRect();
-  const rawX = rx + (1 - nx) * rw;
-  const rawY = ry + ny * rh;
+  return {
+    x: rx + (1 - nx) * rw,
+    y: ry + ny * rh
+  };
+}
 
-  smoothX = smoothX === null ? rawX : smoothX + (rawX - smoothX) * 0.35;
-  smoothY = smoothY === null ? rawY : smoothY + (rawY - smoothY) * 0.35;
+function handlePointer(nx, ny) {
+  const pt = normalizedToScreen(nx, ny);
+
+  smoothX = smoothX === null ? pt.x : smoothX + (pt.x - smoothX) * 0.35;
+  smoothY = smoothY === null ? pt.y : smoothY + (pt.y - smoothY) * 0.35;
 
   const x = smoothX;
   const y = smoothY;
@@ -280,16 +332,23 @@ function loop() {
       const lm = hr.landmarks[0];
       visionEngine.drawSkeleton(ctx, canvas, lm);
       const g = visionEngine.classifyGesture(lm);
-      gestureEl.textContent = g;
-      if (g === "OPEN_PALM" && !menuOpen) openMenu();
-      else if (g === "FIST" && menuOpen) closeMenu("HUD stowed");
-      else if (g === "POINT" && menuOpen) handlePointer(lm[8].x, lm[8].y);
-      else {
+      const swipedDown = detectSwipeDown(lm, now);
+      gestureEl.textContent = swipedDown ? "SWIPE_DOWN" : g;
+
+      if (swipedDown) {
+        const anchor = normalizedToScreen(lm[8].x, lm[8].y);
+        openMenu(anchor.x, anchor.y);
+      } else if (g === "FIST" && menuOpen) {
+        closeMenu("HUD stowed");
+      } else if (g === "POINT" && menuOpen) {
+        handlePointer(lm[8].x, lm[8].y);
+      } else {
         smoothX = null;
         smoothY = null;
         cursorEl.style.display = "none";
       }
     } else {
+      yHistory.length = 0;
       gestureEl.textContent = "None";
       smoothX = null;
       smoothY = null;
@@ -302,7 +361,7 @@ function loop() {
 renderColumns();
 loop();
 
-import("./soa_vision.js?v=4")
+import("./soa_vision.js?v=5")
   .then((mod) => mod.createVisionEngine().then((engine) => ({ ...engine, ...mod })))
   .then((engine) => {
     visionEngine = engine;
