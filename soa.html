@@ -3,38 +3,71 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Camera Diagnostic</title>
+  <title>Camera On-Screen Test</title>
   <style>
-    body { background: #111; color: #fff; font-family: system-ui, sans-serif; padding: 16px; }
-    button { padding: 12px 18px; font-size: 16px; background: #f59b23; border: 0; border-radius: 6px; color: #fff; }
-    #log { margin-top: 12px; white-space: pre-wrap; font-size: 13px; color: #bae6fd; }
-    video { width: 100%; max-width: 480px; margin-top: 12px; background: #000; transform: scaleX(-1); }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #111; color: #fff; padding: 14px; }
+    #screen-log {
+      background: #1e293b;
+      border: 2px solid #f59b23;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      background: #f59b23;
+      color: #fff;
+      border: 0;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+    video {
+      width: 100%;
+      min-height: 260px;
+      background: #000;
+      border: 1px solid #444;
+      border-radius: 8px;
+      transform: scaleX(-1);
+    }
   </style>
 </head>
 <body>
-  <button id="btn" type="button">Start Camera Test</button>
-  <div id="log">Waiting for tap...</div>
+  <div id="screen-log">Page loaded! (v2)</div>
+  <button id="btn" type="button">Tap Here to Open Camera</button>
   <video id="v" autoplay playsinline muted></video>
 
   <script>
-    const log = (msg) => {
-      document.getElementById("log").textContent += "\n" + msg;
-    };
+    const box = document.getElementById("screen-log");
     const v = document.getElementById("v");
 
-    document.getElementById("btn").addEventListener("click", async () => {
-      log("Secure context: " + window.isSecureContext);
-      log("mediaDevices: " + Boolean(navigator.mediaDevices));
-      log("getUserMedia: " + Boolean(navigator.mediaDevices?.getUserMedia));
+    function show(msg) {
+      box.textContent += "\n" + msg;
+    }
 
+    window.addEventListener("error", (e) => show("JS ERROR: " + e.message));
+    window.addEventListener("unhandledrejection", (e) => show("PROMISE ERROR: " + (e.reason?.message || e.reason)));
+
+    show("HTTPS/Secure: " + window.isSecureContext);
+    show("Camera API: " + Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia));
+
+    document.getElementById("btn").addEventListener("click", async () => {
+      show("Button tapped -> requesting camera...");
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-        log("Stream OK! Tracks: " + stream.getVideoTracks().length);
+        show("SUCCESS: Got camera stream!");
         v.srcObject = stream;
         await v.play();
-        log("Video playing: " + v.videoWidth + "x" + v.videoHeight);
-      } catch (e) {
-        log("ERROR -> " + e.name + ": " + e.message);
+        show("VIDEO PLAYING: " + v.videoWidth + " x " + v.videoHeight);
+      } catch (err) {
+        show("FAILED -> " + err.name + ": " + err.message);
       }
     });
   </script>
