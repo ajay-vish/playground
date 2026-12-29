@@ -4,7 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SAO // AR Cardinal Menu</title>
-  <link rel="stylesheet" href="./soa_css.css?v=3" />
+  <link rel="stylesheet" href="./soa_css.css?v=4" />
+  <style>
+    @media (max-width: 700px) {
+      .hud { top: 56px; left: 10px; right: 10px; max-width: none; }
+      .controls-bar { top: 10px; left: 10px; right: 10px; justify-content: flex-start; }
+    }
+  </style>
 </head>
 <body>
   <div class="stage" id="stage">
@@ -13,7 +19,7 @@
 
     <div class="hud">
       <div>Session: <b id="session-status">Guest (Logged Out)</b></div>
-      <div>System: <b id="status">Booting</b> &bull; Face: <b id="face-status">Searching</b></div>
+      <div>System: <b id="status">Starting Cam...</b> &bull; Face: <b id="face-status">Searching</b></div>
       <div>Gesture: <b id="gesture-status">None</b> &bull; Palm = Open &bull; Point 1s = Lock &bull; Fist = Close</div>
     </div>
 
@@ -37,6 +43,47 @@
     <div id="cursor"></div>
   </div>
 
-  <script type="module" src="./soa_script.js?v=3"></script>
+  <script>
+    // Start camera immediately without waiting on ES modules / MediaPipe CDN
+    window.__saoBootCam = async function () {
+      const video = document.getElementById("webcam");
+      const canvas = document.getElementById("overlay");
+      const statusEl = document.getElementById("status");
+      const toastEl = document.getElementById("toast");
+
+      const showErr = (msg) => {
+        statusEl.textContent = "Cam Err";
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+      };
+
+      try {
+        if (video.srcObject) {
+          video.srcObject.getTracks().forEach((t) => t.stop());
+          video.srcObject = null;
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "user" } },
+          audio: false
+        });
+        video.muted = true;
+        video.playsInline = true;
+        video.srcObject = stream;
+        await video.play();
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 480;
+        statusEl.textContent = "Camera Live";
+        return true;
+      } catch (e) {
+        showErr(`${e.name || "CamError"}: ${e.message || "Blocked"}`);
+        return false;
+      }
+    };
+
+    window.addEventListener("DOMContentLoaded", () => {
+      window.__saoBootCam();
+    });
+  </script>
+  <script type="module" src="./soa_script.js?v=4"></script>
 </body>
 </html>
