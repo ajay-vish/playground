@@ -4,12 +4,10 @@ import {
   FaceLandmarker
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/vision_bundle.mjs";
 
-// Fast presets: 1s, 1.5s (default), 2s, 3s
-const HOLD_PRESETS = [1500, 2000, 3000, 1000];
+const HOLD_PRESETS = [1000, 1500, 2000, 3000];
 let holdIndex = 0;
 let holdDurationMs = HOLD_PRESETS[holdIndex];
 
-// Clean monochrome SVG icons matching the screenshot
 const ICONS = {
   profile: '<svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4.4 0-8 2-8 4.5V20h16v-1.5c0-2.5-3.6-4.5-8-4.5z"/></svg>',
   messages: '<svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/></svg>',
@@ -19,6 +17,10 @@ const ICONS = {
   back: '<svg viewBox="0 0 24 24"><path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/></svg>',
   stats: '<svg viewBox="0 0 24 24"><path d="M3 17h4v4H3v-4zm7-6h4v10h-4V11zm7-8h4v18h-4V3z"/></svg>',
   star: '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.6-5.2 4.6 1.6 6.8L12 16.8 5.8 20.3l1.6-6.8-5.2-4.6 6.9-.6z"/></svg>',
+  sword: '<svg viewBox="0 0 24 24"><path d="M6.9 5L5 6.9 10.6 12.5 7 16.1l-2-2-1.4 1.4 2.1 2.1-2.1 2.1 1.4 1.4 2.1-2.1 2.1 2.1 1.4-1.4-2-2 3.6-3.6L17.1 19 19 17.1 6.9 5zM19.8 3.2c-.8-.8-2.1-.8-2.9 0l-3.8 3.8 2.9 2.9 3.8-3.8c.8-.8.8-2.1 0-2.9z"/></svg>',
+  shield: '<svg viewBox="0 0 24 24"><path d="M12 2L4 5v6.1c0 5 3.4 9.7 8 10.9 4.6-1.2 8-5.9 8-10.9V5l-8-3z"/></svg>',
+  users: '<svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.7 0-8 1.3-8 4v2h10v-2c0-1.5.7-2.8 1.9-3.7A13 13 0 0 0 8 13zm8 0c-.3 0-.7 0-1 .1 1.2.9 2 2.2 2 3.9v2h7v-2c0-2.7-5.3-4-8-4z"/></svg>',
+  coin: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-1c-1.7-.2-3-1.2-3-2.8h2c0 .8.8 1.2 2 1.2s2-.4 2-1.1-.6-1-2.2-1.4C9.5 11.4 8 10.6 8 8.7c0-1.5 1.2-2.6 3-2.9V5h2v.9c1.6.3 2.7 1.3 2.7 2.8h-2c0-.7-.6-1.2-1.7-1.2s-1.8.4-1.8 1.1.6 1 2.2 1.3c2.2.5 3.6 1.3 3.6 3.2 0 1.6-1.2 2.7-3 2.9V17z"/></svg>',
   logout: '<svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5v3H3v4h7v3zm9-14h-7v2h7v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/></svg>'
 };
 
@@ -84,8 +86,10 @@ const MENU_DATA = [
     icon: ICONS.profile,
     desc: "Your account at a glance.",
     subs: [
-      { id: "overview", label: "Overview", icon: ICONS.profile, desc: "Your account at a glance." },
-      { id: "stats", label: "Stats", icon: ICONS.stats, desc: "Level 42 • STR 84 • AGI 91 • DEX 88" },
+      { id: "overview", label: "Overview", icon: ICONS.profile, desc: "Lv. 42 • HP 100% • Status: Active" },
+      { id: "stats", label: "Stats", icon: ICONS.stats, desc: "STR 84 • AGI 91 • VIT 76 • DEX 88" },
+      { id: "equipment", label: "Equipment", icon: ICONS.shield, desc: "Blackwyrm Coat • Dual Blades" },
+      { id: "skills", label: "Skills", icon: ICONS.sword, desc: "Starburst Stream • Vorpal Strike" },
       { id: "achievements", label: "Achievements", icon: ICONS.star, desc: "Floor 1 Cleared • Solo Hunter" },
       { id: "back", label: "Back", icon: ICONS.back, desc: "Return to main menu.", isBack: true }
     ]
@@ -97,7 +101,9 @@ const MENU_DATA = [
     desc: "Party chats and alerts.",
     subs: [
       { id: "inbox", label: "Inbox", icon: ICONS.messages, desc: "2 unread messages." },
-      { id: "party", label: "Party", icon: ICONS.profile, desc: "Raid ready at 20:00." },
+      { id: "friends", label: "Friends", icon: ICONS.profile, desc: "4 friends currently online." },
+      { id: "party", label: "Party", icon: ICONS.users, desc: "Raid starts at 20:00." },
+      { id: "guild", label: "Guild", icon: ICONS.shield, desc: "Knights of the Blood • Rank #1" },
       { id: "back", label: "Back", icon: ICONS.back, desc: "Return to main menu.", isBack: true }
     ]
   },
@@ -107,8 +113,10 @@ const MENU_DATA = [
     icon: ICONS.map,
     desc: "Floor layout and gates.",
     subs: [
-      { id: "floor", label: "Current Floor", icon: ICONS.map, desc: "Town of Beginnings" },
-      { id: "teleport", label: "Teleport", icon: ICONS.star, desc: "Select a plaza gate." },
+      { id: "floor", label: "Current Floor", icon: ICONS.map, desc: "Town of Beginnings (Safe Zone)" },
+      { id: "quests", label: "Quests", icon: ICONS.star, desc: "Active: Clear Floor 74 Boss Room" },
+      { id: "dungeons", label: "Dungeons", icon: ICONS.sword, desc: "Nearest Labyrinth: 1.2 km North" },
+      { id: "teleport", label: "Teleport Gate", icon: ICONS.map, desc: "Select a discovered plaza." },
       { id: "back", label: "Back", icon: ICONS.back, desc: "Return to main menu.", isBack: true }
     ]
   },
@@ -116,10 +124,12 @@ const MENU_DATA = [
     id: "library",
     label: "Library",
     icon: ICONS.library,
-    desc: "Items, gear, and skills.",
+    desc: "Items, gear, and currency.",
     subs: [
-      { id: "weapons", label: "Weapons", icon: ICONS.stats, desc: "Elucidator • Dark Repulser" },
-      { id: "potions", label: "Potions", icon: ICONS.star, desc: "Healing Crystals x5" },
+      { id: "weapons", label: "Weapons", icon: ICONS.sword, desc: "Elucidator • Dark Repulser" },
+      { id: "armor", label: "Armor", icon: ICONS.shield, desc: "Coat of Midnight (+45 DEF)" },
+      { id: "potions", label: "Potions", icon: ICONS.star, desc: "Healing Crystals x5 • Antidote x3" },
+      { id: "wallet", label: "Col / Wallet", icon: ICONS.coin, desc: "Balance: 124,500 Col" },
       { id: "back", label: "Back", icon: ICONS.back, desc: "Return to main menu.", isBack: true }
     ]
   },
@@ -130,6 +140,8 @@ const MENU_DATA = [
     desc: "System controls and log out.",
     subs: [
       { id: "audio", label: "SFX Toggle", icon: ICONS.settings, desc: "Toggle menu sound effects." },
+      { id: "controls", label: "Controls", icon: ICONS.profile, desc: "Palm: Open • Point: Select • Fist: Close" },
+      { id: "graphics", label: "Display", icon: ICONS.stats, desc: "HUD Opacity: 94% • Skeleton: On" },
       { id: "logout", label: "Log Out", icon: ICONS.logout, desc: "Disconnect from the game.", isLogout: true },
       { id: "back", label: "Back", icon: ICONS.back, desc: "Return to main menu.", isBack: true }
     ]
@@ -432,7 +444,6 @@ function loop() {
     const now = performance.now();
     frameCount++;
 
-    // Throttle face detection to every 4th frame for smoother hand tracking
     if (frameCount % 4 === 0) {
       const faceRes = faceLandmarker.detectForVideo(video, now);
       hasFace = Boolean(faceRes.faceLandmarks && faceRes.faceLandmarks.length > 0);
