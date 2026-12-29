@@ -1,5 +1,4 @@
-import { MENU_TREE, SFX } from "./soa_audio.js?v=3";
-import { classifyGesture, createVisionEngine, drawSkeleton, startCamera } from "./soa_vision.js?v=3";
+import { MENU_TREE, SFX } from "./soa_audio.js?v=4";
 
 const HOLD_PRESETS = [1000, 1500, 2000, 3000];
 const TILE_COOLDOWN_MS = 1400;
@@ -46,7 +45,7 @@ function toast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.add("show");
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => toastEl.classList.remove("show"), 2000);
+  toast._t = setTimeout(() => toastEl.classList.remove("show"), 2400);
 }
 
 function setInfo(title, desc) {
@@ -59,7 +58,6 @@ function openMenu() {
   if (menuOpen) return;
   menuOpen = true;
   menuEl.classList.add("open");
-  statusEl.textContent = "Active";
   renderColumns();
   SFX.open();
 }
@@ -74,7 +72,6 @@ function closeMenu(msg, logout = false) {
   columnsEl.innerHTML = "";
   infoCard.classList.remove("visible");
   cursorEl.style.display = "none";
-  statusEl.textContent = "Standby";
   if (logout) {
     sessionEl.textContent = "Guest (Logged Out)";
     SFX.logout();
@@ -88,7 +85,7 @@ function getLevels() {
   const levels = [MENU_TREE];
   let current = MENU_TREE;
   for (const id of path) {
-    const found = current.find(n => n.id === id);
+    const found = current.find((n) => n.id === id);
     if (!found || !found.children?.length) break;
     levels.push(found.children);
     current = found.children;
@@ -104,7 +101,7 @@ function renderColumns() {
     const col = document.createElement("div");
     col.className = "menu-column";
 
-    items.forEach(node => {
+    items.forEach((node) => {
       const key = `${depth}:${node.id}`;
       const div = document.createElement("div");
       div.className = "menu-item";
@@ -161,10 +158,12 @@ function activateNode(node, depth, key) {
 
 function videoRect() {
   const sr = stage.getBoundingClientRect();
-  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+  const vw = video.videoWidth || 1280;
+  const vh = video.videoHeight || 720;
   const cover = stage.classList.contains("crop-fill");
   const scale = cover ? Math.max(sr.width / vw, sr.height / vh) : Math.min(sr.width / vw, sr.height / vh);
-  const rw = vw * scale, rh = vh * scale;
+  const rw = vw * scale;
+  const rh = vh * scale;
   return { rx: sr.left + (sr.width - rw) / 2, ry: sr.top + (sr.height - rh) / 2, rw, rh };
 }
 
@@ -177,7 +176,7 @@ function handlePointer(nx, ny) {
   cursorEl.style.top = `${y}px`;
 
   let target = null;
-  document.querySelectorAll(".menu-item").forEach(el => {
+  document.querySelectorAll(".menu-item").forEach((el) => {
     const r = el.getBoundingClientRect();
     if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) target = el;
   });
@@ -210,7 +209,7 @@ function handlePointer(nx, ny) {
     if (bar) bar.style.width = "100%";
     const depth = Number(hoveredEl.dataset.depth);
     const id = key.split(":")[1];
-    const node = getLevels()[depth]?.find(n => n.id === id);
+    const node = getLevels()[depth]?.find((n) => n.id === id);
     if (node) activateNode(node, depth, key);
   }
 }
@@ -221,13 +220,19 @@ holdBtn.addEventListener("click", () => {
   holdBtn.textContent = `Hold: ${holdMs / 1000}s`;
   SFX.hover();
 });
-audioBtn.addEventListener("click", () => { audioBtn.textContent = `SFX: ${SFX.toggle() ? "On" : "Off"}`; });
-cropBtn.addEventListener("click", () => { cropBtn.textContent = stage.classList.toggle("crop-fill") ? "Fill View" : "Fit View"; });
-camBtn.addEventListener("click", async () => {
-  try { await startCamera(video, canvas); statusEl.textContent = "Camera Live"; toast("Camera connected"); }
-  catch (e) { toast(e.message); }
+audioBtn.addEventListener("click", () => {
+  audioBtn.textContent = `SFX: ${SFX.toggle() ? "On" : "Off"}`;
 });
-toggleBtn.addEventListener("click", () => { SFX.unlock(); menuOpen ? closeMenu("HUD stowed") : openMenu(); });
+cropBtn.addEventListener("click", () => {
+  cropBtn.textContent = stage.classList.toggle("crop-fill") ? "Fill View" : "Fit View";
+});
+camBtn.addEventListener("click", () => {
+  window.__saoBootCam?.();
+});
+toggleBtn.addEventListener("click", () => {
+  SFX.unlock();
+  menuOpen ? closeMenu("HUD stowed") : openMenu();
+});
 
 function loop() {
   if (visionEngine && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
@@ -246,8 +251,8 @@ function loop() {
 
     if (hr.landmarks?.length) {
       const lm = hr.landmarks[0];
-      drawSkeleton(ctx, canvas, lm);
-      const g = classifyGesture(lm);
+      visionEngine.drawSkeleton(ctx, canvas, lm);
+      const g = visionEngine.classifyGesture(lm);
       gestureEl.textContent = g;
       if (g === "OPEN_PALM" && !menuOpen) openMenu();
       else if (g === "FIST" && menuOpen) closeMenu("HUD stowed");
@@ -261,22 +266,16 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-(async () => {
-  renderColumns();
-  try {
-    await startCamera(video, canvas);
-    statusEl.textContent = "Camera Live";
-  } catch (err) {
-    statusEl.textContent = "No Camera";
-    toast(err.message);
-  }
-  loop();
+renderColumns();
+loop();
 
-  try {
-    visionEngine = await createVisionEngine();
-    statusEl.textContent = `Ready (${visionEngine.delegate})`;
-  } catch (err) {
-    statusEl.textContent = "Menu Only";
+import("./soa_vision.js?v=4")
+  .then((mod) => mod.createVisionEngine().then((engine) => ({ ...engine, ...mod })))
+  .then((engine) => {
+    visionEngine = engine;
+    statusEl.textContent = `Ready (${engine.delegate})`;
+  })
+  .catch((err) => {
+    statusEl.textContent = "Cam Only";
     toast(`Vision off: ${err.message}`);
-  }
-})();
+  });
