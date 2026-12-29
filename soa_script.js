@@ -1,14 +1,13 @@
-import { MENU_TREE, SFX } from "./soa_audio.js?v=6";
+import { MENU_TREE, SFX } from "./soa_audio.js?v=7";
 
 const HOLD_PRESETS = [1000, 1500, 2000, 3000];
 const TILE_COOLDOWN_MS = 1400;
 
-const SWIPE_MIN_MS = 160;
-const SWIPE_MAX_MS = 700;
-const SWIPE_DOWN_DELTA = 0.16;
-const SWIPE_LEFT_DELTA = 0.18;
-const SWIPE_COOLDOWN_MS = 1100;
-const GESTURE_DEBOUNCE_FRAMES = 2;
+const SWIPE_MIN_MS = 120;
+const SWIPE_MAX_MS = 750;
+const SWIPE_DOWN_DELTA = 0.11; // Hand moving down -> open menu
+const SWIPE_UP_DELTA = -0.11;  // Hand moving up -> close menu
+const SWIPE_COOLDOWN_MS = 850;
 
 let holdIdx = 0;
 let holdMs = HOLD_PRESETS[holdIdx];
@@ -19,16 +18,12 @@ let hoverStart = 0;
 let lockedKey = "";
 let lockedUntil = 0;
 let frame = 0;
-let hasFace = false;
 let visionEngine = null;
 let lastVideoTime = -1;
 let smoothX = null;
 let smoothY = null;
 let lastSwipeAt = 0;
-let candidateGesture = "NONE";
-let candidateCount = 0;
-let stableGesture = "NONE";
-const motionHistory = [];
+const yHistory = [];
 
 const stage = document.getElementById("stage");
 const video = document.getElementById("webcam");
@@ -73,7 +68,7 @@ function toast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.add("show");
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => toastEl.classList.remove("show"), 2400);
+  toast._t = setTimeout(() => toastEl.classList.remove("show"), 2200);
 }
 
 function setInfo(title, desc) {
@@ -104,6 +99,7 @@ function anchorMenuAt(screenX, screenY) {
 }
 
 function openMenu(anchorX = window.innerWidth * 0.65, anchorY = window.innerHeight * 0.36) {
+  if (menuOpen) return;
   menuOpen = true;
   path = [];
   hoveredEl = null;
@@ -115,7 +111,7 @@ function openMenu(anchorX = window.innerWidth * 0.65, anchorY = window.innerHeig
 }
 
 function closeMenu(msg, logout = false) {
-  const wasOpen = menuOpen;
+  if (!menuOpen && !logout) return;
   menuOpen = false;
   path = [];
   hoveredEl = null;
@@ -123,7 +119,6 @@ function closeMenu(msg, logout = false) {
   hoverStart = 0;
   smoothX = null;
   smoothY = null;
-  motionHistory.length = 0;
   menuEl.classList.remove("open");
   columnsEl.innerHTML = "";
   infoCard.classList.remove("visible");
@@ -131,61 +126,46 @@ function closeMenu(msg, logout = false) {
   if (logout) {
     sessionEl.textContent = "Guest (Logged Out)";
     SFX.logout();
-  } else if (wasOpen) {
+  } else {
     SFX.close();
   }
   if (msg) toast(msg);
 }
 
-function debounceGesture(raw) {
-  if (raw === candidateGesture) {
-    candidateCount++;
-  } else {
-    candidateGesture = raw;
-    candidateCount = 1;
-  }
-  if (candidateCount >= GESTURE_DEBOUNCE_FRAMES) {
-    stableGesture = raw;
-  }
-  return stableGesture;
-}
-
-function detectSwipe(lm, gesture, now) {
-  // Anchor on palm center (wrist 0 + middle MCP 9)
+function detectVerticalSwipe(lm, now) {
+  // Uses palm center (wrist 0 + middle MCP 9) so closing/pulling down still counts
   const x = (lm[0].x + lm[9].x) * 0.5;
   const y = (lm[0].y + lm[9].y) * 0.5;
 
-  // Reject jumps that look like tracking loss/re-entry
-  const prev = motionHistory[motionHistory.length - 1];
+  const prev = yHistory[yHistory.length - 1];
   if (prev && (Math.abs(x - prev.x) > 0.35 || Math.abs(y - prev.y) > 0.35)) {
-    motionHistory.length = 0;
+    yHistory.length = 0;
   }
 
-  motionHistory.push({ x, y, t: now });
-  while (motionHistory.length && now - motionHistory[0].t > SWIPE_MAX_MS) {
-    motionHistory.shift();
+  yHistory.push({ x, y, t: now });
+  while (yHistory.length && now - yHistory[0].t > SWIPE_MAX_MS) {
+    yHistory.shift();
   }
 
-  if (motionHistory.length < 3 || now - lastSwipeAt < SWIPE_COOLDOWN_MS) return null;
+  if (yHistory.length < 2 || now - lastSwipeAt < SWIPE_COOLDOWN_MS) return null;
 
-  const first = motionHistory[0];
+  const first = yHistory[0];
   const dt = now - first.t;
   if (dt < SWIPE_MIN_MS) return null;
 
   const dy = y - first.y;
-  // In mirrored camera, moving hand right in screen space decreases normalized x
-  const dxScreen = first.x - x;
+  const dx = Math.abs(x - first.x);
 
-  if (gesture === "OPEN_PALM" && dy >= SWIPE_DOWN_DELTA && Math.abs(dy) > Math.abs(dxScreen) * 1.25) {
+  if (dy >= SWIPE_DOWN_DELTA && dy > dx * 1.1) {
     lastSwipeAt = now;
-    motionHistory.length = 0;
+    yHistory.length = 0;
     return "SWIPE_DOWN";
   }
 
-  if (menuOpen && path.length > 0 && dxScreen <= -SWIPE_LEFT_DELTA && Math.abs(dxScreen) > Math.abs(dy) * 1.35) {
+  if (dy <= SWIPE_UP_DELTA && Math.abs(dy) > dx * 1.1) {
     lastSwipeAt = now;
-    motionHistory.length = 0;
-    return "SWIPE_BACK";
+    yHistory.length = 0;
+    return "SWIPE_UP";
   }
 
   return null;
@@ -289,17 +269,14 @@ function handlePointer(nx, ny) {
   smoothX = smoothX === null ? pt.x : smoothX + (pt.x - smoothX) * 0.35;
   smoothY = smoothY === null ? pt.y : smoothY + (pt.y - smoothY) * 0.35;
 
-  const x = smoothX;
-  const y = smoothY;
-
   cursorEl.style.display = "block";
-  cursorEl.style.left = `${x}px`;
-  cursorEl.style.top = `${y}px`;
+  cursorEl.style.left = `${smoothX}px`;
+  cursorEl.style.top = `${smoothY}px`;
 
   let target = null;
   document.querySelectorAll(".menu-item").forEach((el) => {
     const r = el.getBoundingClientRect();
-    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) target = el;
+    if (smoothX >= r.left && smoothX <= r.right && smoothY >= r.top && smoothY <= r.bottom) target = el;
   });
 
   if (target !== hoveredEl) {
@@ -364,8 +341,7 @@ function loop() {
 
     if (frame % 4 === 0) {
       const fr = visionEngine.face.detectForVideo(video, now);
-      hasFace = Boolean(fr.faceLandmarks?.length);
-      faceEl.textContent = hasFace ? "Locked" : "Searching";
+      faceEl.textContent = fr.faceLandmarks?.length ? "Locked" : "Searching";
     }
 
     const hr = visionEngine.hand.detectForVideo(video, now);
@@ -375,24 +351,16 @@ function loop() {
       const lm = hr.landmarks[0];
       visionEngine.drawSkeleton(ctx, canvas, lm);
       const rawGesture = visionEngine.classifyGesture(lm);
-      const gesture = debounceGesture(rawGesture);
-      const swipe = detectSwipe(lm, gesture, now);
+      const swipe = detectVerticalSwipe(lm, now);
 
-      gestureEl.textContent = swipe || gesture;
+      gestureEl.textContent = swipe || rawGesture;
 
-      if (swipe === "SWIPE_DOWN" && !menuOpen) {
+      if (swipe === "SWIPE_DOWN") {
         const anchor = normalizedToScreen(lm[8].x, lm[8].y);
         openMenu(anchor.x, anchor.y);
-      } else if (swipe === "SWIPE_BACK" && menuOpen) {
-        path = path.slice(0, -1);
-        hoveredEl = null;
-        hoverStart = 0;
-        renderColumns();
-        SFX.close();
-        toast("Sub-menu closed");
-      } else if (gesture === "FIST" && menuOpen) {
+      } else if (swipe === "SWIPE_UP") {
         closeMenu("HUD stowed");
-      } else if (gesture === "POINT" && menuOpen) {
+      } else if (rawGesture === "POINT" && menuOpen) {
         handlePointer(lm[8].x, lm[8].y);
       } else {
         smoothX = null;
@@ -400,10 +368,7 @@ function loop() {
         cursorEl.style.display = "none";
       }
     } else {
-      motionHistory.length = 0;
-      candidateGesture = "NONE";
-      candidateCount = 0;
-      stableGesture = "NONE";
+      yHistory.length = 0;
       gestureEl.textContent = "None";
       smoothX = null;
       smoothY = null;
@@ -416,7 +381,7 @@ function loop() {
 renderColumns();
 loop();
 
-import("./soa_vision.js?v=6")
+import("./soa_vision.js?v=7")
   .then((mod) => mod.createVisionEngine().then((engine) => ({ ...engine, ...mod })))
   .then((engine) => {
     visionEngine = engine;
