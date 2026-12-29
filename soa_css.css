@@ -1,6 +1,5 @@
 :root {
   --sao-bg: rgba(246, 248, 250, 0.94);
-  --sao-border: #d0d7de;
   --sao-text: #4c5664;
   --sao-icon: #505b6b;
   --sao-orange: #f59b23;
@@ -20,9 +19,6 @@ body {
   height: 100vh;
   width: 100vw;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .stage {
@@ -41,7 +37,17 @@ canvas {
   height: 100%;
   object-fit: contain;
   transform: scaleX(-1);
+}
+
+video {
+  z-index: 1;
   background: #090c10;
+}
+
+canvas {
+  z-index: 2;
+  pointer-events: none;
+  background: transparent;
 }
 
 .stage.crop-fill video,
@@ -72,6 +78,7 @@ canvas {
   top: 12px;
   right: 12px;
   display: flex;
+  flex-wrap: wrap;
   gap: 5px;
   z-index: 25;
 }
@@ -79,7 +86,7 @@ canvas {
 .btn {
   background: var(--sao-bg);
   color: var(--sao-text);
-  border: 1px solid var(--sao-border);
+  border: 1px solid #fff;
   border-radius: 2px;
   padding: 5px 9px;
   font-size: 11px;
@@ -93,7 +100,6 @@ canvas {
   color: #fff;
 }
 
-/* Cascading layout: Info Card (left) -> Sub-menu (middle) -> Main Menu (right) */
 #sao-menu {
   position: absolute;
   top: 50%;
@@ -111,7 +117,15 @@ canvas {
 
 #sao-menu.open {
   opacity: 1;
+  pointer-events: auto;
   transform: translate(-50%, -50%) scale(1);
+}
+
+#menu-columns {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: 10px;
 }
 
 .menu-column {
@@ -121,7 +135,6 @@ canvas {
   width: 185px;
 }
 
-/* Sharp white SAO cards */
 .menu-item {
   position: relative;
   background: var(--sao-bg);
@@ -135,12 +148,10 @@ canvas {
   color: var(--sao-text);
   font-size: 14px;
   font-weight: 500;
-  letter-spacing: 0.2px;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(8px);
   overflow: hidden;
   cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
 }
 
 .menu-icon {
@@ -161,17 +172,18 @@ canvas {
   fill: currentColor;
 }
 
-/* Glowing amber-orange hover/active state */
 .menu-item.hovered,
-.menu-item.active {
+.menu-item.active,
+.menu-item.locked {
   background: linear-gradient(90deg, var(--sao-orange), var(--sao-orange-light));
   outline-color: #fff;
   color: #fff;
-  box-shadow: 0 0 14px rgba(245, 155, 35, 0.65);
+  box-shadow: 0 0 14px rgba(245, 155, 35, 0.7);
 }
 
 .menu-item.hovered .menu-icon,
-.menu-item.active .menu-icon {
+.menu-item.active .menu-icon,
+.menu-item.locked .menu-icon {
   background: rgba(255, 255, 255, 0.96);
   color: var(--sao-orange);
 }
@@ -185,9 +197,8 @@ canvas {
   background: #fff;
 }
 
-/* Left Detail Card with orange top bar */
 #info-card {
-  width: 195px;
+  width: 205px;
   min-height: 120px;
   background: var(--sao-bg);
   border: 1px solid #fff;
@@ -196,7 +207,7 @@ canvas {
   border-radius: 1px;
   padding: 12px 14px;
   color: var(--sao-text);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
   backdrop-filter: blur(8px);
   display: none;
 }
