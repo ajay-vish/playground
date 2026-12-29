@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAO AR Menu (Augma Style)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background: #0b0f17;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      overflow: hidden;
+    }
+
+    video, canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1); /* Mirror camera */
+    }
+
+    /* Subtle top HUD */
+    .hud {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      background: rgba(15, 20, 30, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #eef1f5;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.5;
+      backdrop-filter: blur(8px);
+      z-index: 10;
+    }
+    .hud b { color: #ffa22b; }
+
+    /* SAO Multi-Column Cascading Menu (matches screenshot layout: Info -> Sub -> Main) */
+    #sao-menu {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.96);
+      display: flex;
+      flex-direction: row-reverse; /* Main menu on right, sub-menu left, info card far left */
+      align-items: center;
+      gap: 18px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 20;
+    }
+    #sao-menu.open {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .menu-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 195px;
+    }
+
+    /* Frosted white pill/card buttons */
+    .menu-item {
+      position: relative;
+      background: rgba(245, 247, 250, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 3px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #4a525d;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+      backdrop-filter: blur(10px);
+      overflow: hidden;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+    }
+
+    .menu-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #4e5866;
+      color: #fff;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    /* Active / Hover glowing orange state */
+    .menu-item.hovered,
+    .menu-item.active {
+      background: linear-gradient(90deg, rgba(255, 162, 43, 0.94), rgba(255, 190, 92, 0.92));
+      color: #fff;
+      border-color: #fff;
+      box-shadow: 0 0 18px rgba(255, 162, 43, 0.65);
+      transform: scale(1.03);
+    }
+    .menu-item.hovered .menu-icon,
+    .menu-item.active .menu-icon {
+      background: rgba(255, 255, 255, 0.95);
+      color: #e68a00;
+    }
+
+    /* 5-second hold progress overlay bar at bottom */
+    .progress-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 4px;
+      width: 0%;
+      background: #fff;
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+    }
+
+    /* Left Info/Preview Card (orange top bar) */
+    #info-card {
+      width: 220px;
+      min-height: 150px;
+      background: rgba(245, 247, 250, 0.9);
+      border: 1px solid #fff;
+      border-top: 6px solid #ffa22b;
+      border-radius: 3px;
+      padding: 16px;
+      color: #3a414a;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(10px);
+      display: none;
+    }
+    #info-card.visible { display: block; }
+    #info-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #2c333b;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+    }
+    #info-desc {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #555e6a;
+    }
+
+    /* System Alert Banner (for Log Out / Selected actions) */
+    #toast {
+      position: absolute;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 162, 43, 0.95);
+      color: #fff;
+      padding: 12px 26px;
+      border-radius: 4px;
+      border: 1px solid #fff;
+      font-weight: 700;
+      font-size: 15px;
+      box-shadow: 0 0 24px rgba(255, 162, 43, 0.7);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 40;
+    }
+    #toast.show { opacity: 1; }
+
+    /* Virtual Pointer Cursor */
+    #cursor {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border: 3px solid #ffa22b;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 30;
+      display: none;
+      box-shadow: 0 0 12px rgba(255, 162, 43, 0.9);
+    }
+    #cursor::after {
+      content: '';
+      position: absolute;
+      inset: 5px;
+      background: #fff;
+      border-radius: 50%;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <video id="webcam" autoplay playsinline></video>
+    <canvas id="overlay"></canvas>
+
+    <div class="hud">
+      <div>System: <b id="status">Initializing AI models...</b></div>
+      <div>Face ID: <b id="face-status">Searching...</b> | Gesture: <b id="gesture-status">None</b></div>
+      <div><b>Open Palm</b>: Open Menu &nbsp;|&nbsp; <b>Point (Hold 5s)</b>: Select / Sub-menu &nbsp;|&nbsp; <b>Fist</b>: Close</div>
+    </div>
+
+    <div id="sao-menu">
+      <div class="menu-column" id="main-menu"></div>
+      <div class="menu-column" id="sub-menu"></div>
+      <div id="info-card">
+        <div id="info-title">Profile</div>
+        <div id="info-desc">Your account at a glance.</div>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+    <div id="cursor"></div>
+  </div>
+
+  <script type="module">
+    import {
+      FilesetResolver,
+      HandLandmarker,
+      FaceLandmarker
+    } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/vision_bundle.mjs";
+
+    // ====== 1. CONFIG & GAME MENU DATA ======
+    const HOLD_DURATION_MS = 5000; // Hold finger on an option for 5 seconds
+
+    const MENU_DATA = [
+      {
+        id: "profile",
+        label: "Profile",
+        icon: "👤",
+        desc: "Your account at a glance.",
+        subs: [
+          { id: "overview", label: "Overview", icon: "📋", desc: "Level 42 • HP 100% • Status: Active" },
+          { id: "stats", label: "Stats", icon: "⚔️", desc: "STR: 84 | AGI: 91 | VIT: 76 | DEX: 88" },
+          { id: "achievements", label: "Achievements", icon: "🏆", desc: "Floor 1 Cleared • Solo Boss Hunter" },
+          { id: "back", label: "Back", icon: "✕", desc: "Return to main menu.", isBack: true }
+        ]
+      },
+      {
+        id: "messages",
+        label: "Messages",
+        icon: "💬",
+        desc: "View party chats and friend alerts.",
+        subs: [
+          { id: "inbox", label: "Inbox", icon: "✉️", desc: "2 unread messages from Guild." },
+          { id: "party", label: "Party Chat", icon: "👥", desc: "Raid starts at 20:00 IST." },
+          { id: "friends", label: "Friends", icon: "🤝", desc: "4 friends currently online." },
+          { id: "back", label: "Back", icon: "✕", desc: "Return to main menu.", isBack: true }
+        ]
+      },
+      {
+        id: "map",
+        label: "Map",
+        icon: "🗺️",
+        desc: "Current floor layout and safe zones.",
+        subs: [
+          { id: "floor", label: "Current Floor", icon: "📍", desc: "Town of Beginnings (Safe Zone)" },
+          { id: "teleport", label: "Teleport Gate", icon: "🌀", desc: "Select a discovered plaza." },
+          { id: "dungeons", label: "Dungeons", icon: "🏰", desc: "Nearest boss room: 1.2 km North." },
+          { id: "back", label: "Back", icon: "✕", desc: "Return to main menu.", isBack: true }
+        ]
+      },
+      {
+        id: "library",
+        label: "Library",
+        icon: "🎒",
+        desc: "Inventory, gear, and skill items.",
+        subs: [
+          { id: "weapons", label: "Weapons", icon: "🗡️", desc: "Elucidator • Dark Repulser" },
+          { id: "potions", label: "Potions", icon: "🧪", desc: "Healing Crystals x5 • Antidotes x3" },
+          { id: "skills", label: "Skills", icon: "✨", desc: "Dual Blades • Starburst Stream" },
+          { id: "back", label: "Back", icon: "✕", desc: "Return to main menu.", isBack: true }
+        ]
+      },
+      {
+        id: "settings",
+        label: "Settings",
+        icon: "⚙️",
+        desc: "System controls, audio, and logout.",
+        subs: [
+          { id: "audio", label: "Audio", icon: "🔊", desc: "Master Volume: 80% • SFX: On" },
+          { id: "display", label: "Display", icon: "🖥️", desc: "HUD Opacity: 90% • Brightness: Auto" },
+          { id: "logout", label: "Log Out", icon: "🚪", desc: "Safely disconnect from the game.", isLogout: true },
+          { id: "back", label: "Back", icon: "✕", desc: "Return to main menu.", isBack: true }
+        ]
+      }
+    ];
+
+    // Hand skeleton connection pairs (for drawing lines like the screenshot)
+    const HAND_CONNECTIONS = [
+      [0,1],[1,2],[2,3],[3,4],       // Thumb
+      [0,5],[5,6],[6,7],[7,8],       // Index
+      [0,9],[9,10],[10,11],[11,12],  // Middle
+      [0,13],[13,14],[14,15],[15,16],// Ring
+      [0,17],[17,18],[18,19],[19,20],// Pinky
+      [5,9],[9,13],[13,17]           // Palm
+    ];
+
+    // ====== 2. DOM REFERENCES ======
+    const video = document.getElementById("webcam");
+    const canvas = document.getElementById("overlay");
+    const ctx = canvas.getContext("2d");
+    const statusEl = document.getElementById("status");
+    const faceEl = document.getElementById("face-status");
+    const gestureEl = document.getElementById("gesture-status");
+    const menuEl = document.getElementById("sao-menu");
+    const mainMenuEl = document.getElementById("main-menu");
+    const subMenuEl = document.getElementById("sub-menu");
+    const infoCardEl = document.getElementById("info-card");
+    const infoTitleEl = document.getElementById("info-title");
+    const infoDescEl = document.getElementById("info-desc");
+    const cursorEl = document.getElementById("cursor");
+    const toastEl = document.getElementById("toast");
+
+    let handLandmarker, faceLandmarker;
+    let menuOpen = false;
+    let activeMainId = null;
+    let hoveredEl = null;
+    let hoverStartTime = 0;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+
+    function updateInfoCard(title, desc) {
+      infoTitleEl.textContent = title;
+      infoDescEl.textContent = desc;
+      infoCardEl.classList.add("visible");
+    }
+
+    // ====== 3. RENDER MENUS ======
+    function renderMainMenu() {
+      mainMenuEl.innerHTML = "";
+      MENU_DATA.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "menu-item";
+        div.dataset.type = "main";
+        div.dataset.id = item.id;
+        div.dataset.title = item.label;
+        div.dataset.desc = item.desc;
+        div.innerHTML = `<div class="menu-icon">${item.icon}</div><span>${item.label}</span><div class="progress-bar"></div>`;
+        mainMenuEl.appendChild(div);
+      });
+    }
+
+    function renderSubMenu(mainId) {
+      const parent = MENU_DATA.find(m => m.id === mainId);
+      subMenuEl.innerHTML = "";
+      if (!parent) return;
+      parent.subs.forEach(sub => {
+        const div = document.createElement("div");
+        div.className = "menu-item";
+        div.dataset.type = "sub";
+        div.dataset.id = sub.id;
+        div.dataset.title = sub.label;
+        div.dataset.desc = sub.desc;
+        if (sub.isBack) div.dataset.back = "true";
+        if (sub.isLogout) div.dataset.logout = "true";
+        div.innerHTML = `<div class="menu-icon">${sub.icon}</div><span>${sub.label}</span><div class="progress-bar"></div>`;
+        subMenuEl.appendChild(div);
+      });
+      updateInfoCard(parent.label, parent.desc);
+    }
+
+    function closeMenu(message) {
+      menuOpen = false;
+      menuEl.classList.remove("open");
+      subMenuEl.innerHTML = "";
+      infoCardEl.classList.remove("visible");
+      cursorEl.style.display = "none";
+      document.querySelectorAll(".menu-item").forEach(el => el.classList.remove("active", "hovered"));
+      hoveredEl = null;
+      if (message) showToast(message);
+    }
+
+    // ====== 4. DRAW HAND SKELETON ======
+    function drawHandSkeleton(lm) {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+      ctx.lineWidth = 2;
+      HAND_CONNECTIONS.forEach(([a, b]) => {
+        ctx.beginPath();
+        ctx.moveTo(lm[a].x * w, lm[a].y * h);
+        ctx.lineTo(lm[b].x * w, lm[b].y * h);
+        ctx.stroke();
+      });
+      lm.forEach((pt, idx) => {
+        ctx.beginPath();
+        ctx.arc(pt.x * w, pt.y * h, idx === 8 ? 6 : 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = idx === 8 ? "#ffa22b" : "#ffffff";
+        ctx.fill();
+      });
+    }
+
+    // ====== 5. GESTURE RECOGNITION ======
+    function isExtended(lm, tip, pip) {
+      return lm[tip].y < lm[pip].y;
+    }
+
+    function detectGesture(lm) {
+      const index = isExtended(lm, 8, 6);
+      const middle = isExtended(lm, 12, 10);
+      const ring = isExtended(lm, 16, 14);
+      const pinky = isExtended(lm, 20, 18);
+
+      if (index && middle && ring && pinky) return "OPEN_PALM";
+      if (!index && !middle && !ring && !pinky) return "FIST";
+      if (index && !middle && !ring && !pinky) return "POINT";
+      return "OTHER";
+    }
+
+    // ====== 6. 5-SECOND DWELL SELECTION ======
+    function handlePointer(normX, normY) {
+      const screenX = (1 - normX) * window.innerWidth;
+      const screenY = normY * window.innerHeight;
+
+      cursorEl.style.display = "block";
+      cursorEl.style.left = `${screenX}px`;
+      cursorEl.style.top = `${screenY}px`;
+
+      const items = document.querySelectorAll(".menu-item");
+      let currentTarget = null;
+
+      items.forEach(item => {
+        const rect = item.getBoundingClientRect();
+        if (screenX >= rect.left && screenX <= rect.right && screenY >= rect.top && screenY <= rect.bottom) {
+          currentTarget = item;
+        }
+      });
+
+      if (currentTarget !== hoveredEl) {
+        if (hoveredEl) {
+          hoveredEl.classList.remove("hovered");
+          hoveredEl.querySelector(".progress-bar").style.width = "0%";
+        }
+        hoveredEl = currentTarget;
+        hoverStartTime = hoveredEl ? performance.now() : 0;
+        if (hoveredEl) {
+          hoveredEl.classList.add("hovered");
+          updateInfoCard(hoveredEl.dataset.title, hoveredEl.dataset.desc);
+        }
+      }
+
+      if (hoveredEl) {
+        const elapsed = performance.now() - hoverStartTime;
+        const pct = Math.min((elapsed / HOLD_DURATION_MS) * 100, 100);
+        hoveredEl.querySelector(".progress-bar").style.width = `${pct}%`;
+
+        if (elapsed >= HOLD_DURATION_MS) {
+          if (hoveredEl.dataset.type === "main") {
+            document.querySelectorAll("#main-menu .menu-item").forEach(el => el.classList.remove("active"));
+            hoveredEl.classList.add("active");
+            activeMainId = hoveredEl.dataset.id;
+            renderSubMenu(activeMainId);
+          } else if (hoveredEl.dataset.back === "true") {
+            subMenuEl.innerHTML = "";
+            document.querySelectorAll("#main-menu .menu-item").forEach(el => el.classList.remove("active"));
+            showToast("Returned to Main Menu");
+          } else if (hoveredEl.dataset.logout === "true") {
+            closeMenu("Logged out safely!");
+          } else {
+            showToast(`Opened: ${hoveredEl.dataset.title}`);
+          }
+          if (hoveredEl) {
+            hoveredEl.querySelector(".progress-bar").style.width = "0%";
+            hoverStartTime = performance.now();
+          }
+        }
+      }
+    }
+
+    // ====== 7. INIT MEDIAPIPE & CAMERA ======
+    async function init() {
+      renderMainMenu();
+      const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm"
+      );
+
+      handLandmarker = await HandLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+          delegate: "GPU"
+        },
+        runningMode: "VIDEO",
+        numHands: 1
+      });
+
+      faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+          delegate: "GPU"
+        },
+        runningMode: "VIDEO",
+        numFaces: 1
+      });
+
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } });
+      video.srcObject = stream;
+      video.addEventListener("loadeddata", () => {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        statusEl.textContent = "Ready — Show Open Palm";
+        loop();
+      });
+    }
+
+    // ====== 8. MAIN LOOP ======
+    let lastVideoTime = -1;
+    function loop() {
+      if (video.currentTime !== lastVideoTime) {
+        lastVideoTime = video.currentTime;
+        const now = performance.now();
+
+        const faceRes = faceLandmarker.detectForVideo(video, now);
+        const handRes = handLandmarker.detectForVideo(video, now);
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const hasFace = faceRes.faceLandmarks && faceRes.faceLandmarks.length > 0;
+        faceEl.textContent = hasFace ? "Verified" : "Not detected";
+
+        if (handRes.landmarks && handRes.landmarks.length > 0) {
+          const lm = handRes.landmarks[0];
+          drawHandSkeleton(lm);
+
+          const gesture = detectGesture(lm);
+          gestureEl.textContent = gesture;
+
+          if (gesture === "OPEN_PALM" && hasFace && !menuOpen) {
+            menuOpen = true;
+            menuEl.classList.add("open");
+            statusEl.textContent = "Menu Active";
+          } else if (gesture === "FIST" && menuOpen) {
+            closeMenu("Menu closed");
+            statusEl.textContent = "Ready — Show Open Palm";
+          } else if (gesture === "POINT" && menuOpen) {
+            handlePointer(lm[8].x, lm[8].y);
+          } else {
+            cursorEl.style.display = "none";
+          }
+        } else {
+          gestureEl.textContent = "None";
+          cursorEl.style.display = "none";
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+
+    init().catch(err => {
+      statusEl.textContent = "Error: " + err.message;
+      console.error(err);
+    });
+  </script>
+</body>
+</html>
