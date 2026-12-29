@@ -1,21 +1,21 @@
 :root {
-  --sao-white: rgba(244, 246, 249, 0.9);
-  --sao-border: rgba(255, 255, 255, 0.96);
-  --sao-text: #2f3640;
-  --sao-icon-bg: #535c68;
-  --sao-orange: #ff9e1b;
-  --sao-orange-glow: rgba(255, 158, 27, 0.65);
+  --sao-bg: rgba(246, 248, 250, 0.94);
+  --sao-border: #d0d7de;
+  --sao-text: #4c5664;
+  --sao-icon: #505b6b;
+  --sao-orange: #f59b23;
+  --sao-orange-light: #ffb74d;
 }
 
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 body {
-  background: #0d1015;
+  background: #090c10;
   color: #fff;
   height: 100vh;
   width: 100vw;
@@ -51,60 +51,61 @@ canvas {
 
 .hud {
   position: absolute;
-  top: 16px;
-  left: 16px;
-  background: rgba(26, 30, 38, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 6px;
-  padding: 9px 13px;
-  font-size: 12px;
+  top: 12px;
+  left: 12px;
+  background: rgba(20, 24, 30, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 3px;
+  padding: 7px 11px;
+  font-size: 11px;
   line-height: 1.45;
   backdrop-filter: blur(8px);
   z-index: 15;
 }
 
 .hud b {
-  color: #ffbe55;
+  color: #ffb74d;
 }
 
 .controls-bar {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 12px;
+  right: 12px;
   display: flex;
-  gap: 6px;
+  gap: 5px;
   z-index: 25;
 }
 
 .btn {
-  background: rgba(244, 246, 249, 0.88);
+  background: var(--sao-bg);
   color: var(--sao-text);
-  border: 1px solid #fff;
-  border-radius: 4px;
-  padding: 6px 10px;
+  border: 1px solid var(--sao-border);
+  border-radius: 2px;
+  padding: 5px 9px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
 }
 
 .btn:hover {
   background: var(--sao-orange);
+  border-color: var(--sao-orange);
   color: #fff;
 }
 
+/* Cascading layout: Info Card (left) -> Sub-menu (middle) -> Main Menu (right) */
 #sao-menu {
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%) scale(0.95);
+  transform: translate(-50%, -50%) scale(0.96);
   display: flex;
   flex-direction: row-reverse;
   align-items: flex-start;
-  gap: 14px;
+  gap: 10px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: opacity 0.16s ease, transform 0.16s ease;
   z-index: 20;
 }
 
@@ -116,77 +117,87 @@ canvas {
 .menu-column {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  width: 205px;
+  gap: 5px;
+  width: 185px;
 }
 
+/* Sharp white SAO cards */
 .menu-item {
   position: relative;
-  background: var(--sao-white);
-  border: 1.5px solid var(--sao-border);
-  border-radius: 4px;
-  padding: 10px 13px;
+  background: var(--sao-bg);
+  border: 1px solid #fff;
+  outline: 1px solid rgba(110, 119, 129, 0.25);
+  border-radius: 1px;
+  padding: 8px 11px;
   display: flex;
   align-items: center;
   gap: 10px;
   color: var(--sao-text);
-  font-size: 15px;
-  font-weight: 600;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-  backdrop-filter: blur(10px);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(8px);
   overflow: hidden;
   cursor: pointer;
-  transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 
 .menu-icon {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--sao-icon-bg);
+  background: var(--sao-icon);
   color: #fff;
-  font-size: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
+.menu-icon svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
+/* Glowing amber-orange hover/active state */
 .menu-item.hovered,
 .menu-item.active {
-  background: linear-gradient(90deg, #ff9600, #ffb84d);
-  border-color: #fff;
+  background: linear-gradient(90deg, var(--sao-orange), var(--sao-orange-light));
+  outline-color: #fff;
   color: #fff;
-  box-shadow: 0 0 20px var(--sao-orange-glow);
-  transform: scale(1.03);
+  box-shadow: 0 0 14px rgba(245, 155, 35, 0.65);
 }
 
 .menu-item.hovered .menu-icon,
 .menu-item.active .menu-icon {
-  background: #fff;
-  color: #e68200;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--sao-orange);
 }
 
 .progress-bar {
   position: absolute;
   bottom: 0;
   left: 0;
-  height: 4px;
+  height: 3px;
   width: 0%;
   background: #fff;
 }
 
+/* Left Detail Card with orange top bar */
 #info-card {
-  width: 215px;
-  min-height: 135px;
-  background: var(--sao-white);
-  border: 1.5px solid var(--sao-border);
-  border-top: 6px solid var(--sao-orange);
-  border-radius: 4px;
-  padding: 14px;
+  width: 195px;
+  min-height: 120px;
+  background: var(--sao-bg);
+  border: 1px solid #fff;
+  border-top: 5px solid var(--sao-orange);
+  outline: 1px solid rgba(110, 119, 129, 0.25);
+  border-radius: 1px;
+  padding: 12px 14px;
   color: var(--sao-text);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(8px);
   display: none;
 }
 
@@ -195,35 +206,36 @@ canvas {
 }
 
 #info-title {
-  font-size: 17px;
-  font-weight: 700;
-  margin-bottom: 8px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid rgba(47, 54, 64, 0.16);
+  font-size: 16px;
+  font-weight: 600;
+  color: #363f4c;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgba(76, 86, 100, 0.2);
 }
 
 #info-desc {
-  font-size: 13px;
-  line-height: 1.45;
-  color: #4b5563;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #5b6675;
 }
 
 #toast {
   position: absolute;
-  bottom: 28px;
+  bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  background: linear-gradient(90deg, #ff9600, #ffb84d);
-  border: 1.5px solid #fff;
-  border-radius: 4px;
+  background: var(--sao-orange);
+  border: 1px solid #fff;
+  border-radius: 2px;
   color: #fff;
-  padding: 10px 22px;
-  font-weight: 700;
-  font-size: 14px;
-  box-shadow: 0 6px 22px var(--sao-orange-glow);
+  padding: 8px 18px;
+  font-weight: 600;
+  font-size: 13px;
+  box-shadow: 0 4px 16px rgba(245, 155, 35, 0.6);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.16s ease;
   z-index: 40;
 }
 
@@ -233,15 +245,15 @@ canvas {
 
 #cursor {
   position: absolute;
-  width: 24px;
-  height: 24px;
-  border: 3px solid var(--sao-orange);
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid var(--sao-orange);
   border-radius: 50%;
   transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 30;
   display: none;
-  box-shadow: 0 0 12px var(--sao-orange-glow);
+  box-shadow: 0 0 10px rgba(245, 155, 35, 0.85);
 }
 
 #cursor::after {
