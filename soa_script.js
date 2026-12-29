@@ -1,5 +1,5 @@
-import { MENU_TREE, SFX } from "./soa_audio.js";
-import { classifyGesture, createVisionEngine, drawSkeleton, startCamera } from "./soa_vision.js";
+import { MENU_TREE, SFX } from "./soa_audio.js?v=3";
+import { classifyGesture, createVisionEngine, drawSkeleton, startCamera } from "./soa_vision.js?v=3";
 
 const HOLD_PRESETS = [1000, 1500, 2000, 3000];
 const TILE_COOLDOWN_MS = 1400;
@@ -7,7 +7,7 @@ const TILE_COOLDOWN_MS = 1400;
 let holdIdx = 0;
 let holdMs = HOLD_PRESETS[holdIdx];
 let menuOpen = false;
-let path = []; // Array of selected node IDs for multi-column submenus
+let path = [];
 let hoveredEl = null;
 let hoverStart = 0;
 let lockedKey = "";
@@ -86,12 +86,12 @@ function closeMenu(msg, logout = false) {
 
 function getLevels() {
   const levels = [MENU_TREE];
-  let currentList = MENU_TREE;
+  let current = MENU_TREE;
   for (const id of path) {
-    const found = currentList.find(n => n.id === id);
+    const found = current.find(n => n.id === id);
     if (!found || !found.children?.length) break;
     levels.push(found.children);
-    currentList = found.children;
+    current = found.children;
   }
   return levels;
 }
@@ -184,4 +184,99 @@ function handlePointer(nx, ny) {
 
   if (target !== hoveredEl) {
     if (hoveredEl) {
-      hoveredEl.classList.remove("hovered
+      hoveredEl.classList.remove("hovered");
+      const b = hoveredEl.querySelector(".progress-bar");
+      if (b) b.style.width = "0%";
+    }
+    hoveredEl = target;
+    hoverStart = hoveredEl ? performance.now() : 0;
+    if (hoveredEl) {
+      hoveredEl.classList.add("hovered");
+      setInfo(hoveredEl.dataset.title, hoveredEl.dataset.desc);
+      SFX.hover();
+    }
+  }
+
+  if (!hoveredEl) return;
+  const key = hoveredEl.dataset.key;
+  const now = performance.now();
+  if (key === lockedKey && now < lockedUntil) return;
+
+  const pct = Math.min(((now - hoverStart) / holdMs) * 100, 100);
+  const bar = hoveredEl.querySelector(".progress-bar");
+  if (bar) bar.style.width = `${pct}%`;
+
+  if (now - hoverStart >= holdMs) {
+    if (bar) bar.style.width = "100%";
+    const depth = Number(hoveredEl.dataset.depth);
+    const id = key.split(":")[1];
+    const node = getLevels()[depth]?.find(n => n.id === id);
+    if (node) activateNode(node, depth, key);
+  }
+}
+
+holdBtn.addEventListener("click", () => {
+  holdIdx = (holdIdx + 1) % HOLD_PRESETS.length;
+  holdMs = HOLD_PRESETS[holdIdx];
+  holdBtn.textContent = `Hold: ${holdMs / 1000}s`;
+  SFX.hover();
+});
+audioBtn.addEventListener("click", () => { audioBtn.textContent = `SFX: ${SFX.toggle() ? "On" : "Off"}`; });
+cropBtn.addEventListener("click", () => { cropBtn.textContent = stage.classList.toggle("crop-fill") ? "Fill View" : "Fit View"; });
+camBtn.addEventListener("click", async () => {
+  try { await startCamera(video, canvas); statusEl.textContent = "Camera Live"; toast("Camera connected"); }
+  catch (e) { toast(e.message); }
+});
+toggleBtn.addEventListener("click", () => { SFX.unlock(); menuOpen ? closeMenu("HUD stowed") : openMenu(); });
+
+function loop() {
+  if (visionEngine && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+    lastVideoTime = video.currentTime;
+    const now = performance.now();
+    frame++;
+
+    if (frame % 4 === 0) {
+      const fr = visionEngine.face.detectForVideo(video, now);
+      hasFace = Boolean(fr.faceLandmarks?.length);
+      faceEl.textContent = hasFace ? "Locked" : "Searching";
+    }
+
+    const hr = visionEngine.hand.detectForVideo(video, now);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (hr.landmarks?.length) {
+      const lm = hr.landmarks[0];
+      drawSkeleton(ctx, canvas, lm);
+      const g = classifyGesture(lm);
+      gestureEl.textContent = g;
+      if (g === "OPEN_PALM" && !menuOpen) openMenu();
+      else if (g === "FIST" && menuOpen) closeMenu("HUD stowed");
+      else if (g === "POINT" && menuOpen) handlePointer(lm[8].x, lm[8].y);
+      else cursorEl.style.display = "none";
+    } else {
+      gestureEl.textContent = "None";
+      cursorEl.style.display = "none";
+    }
+  }
+  requestAnimationFrame(loop);
+}
+
+(async () => {
+  renderColumns();
+  try {
+    await startCamera(video, canvas);
+    statusEl.textContent = "Camera Live";
+  } catch (err) {
+    statusEl.textContent = "No Camera";
+    toast(err.message);
+  }
+  loop();
+
+  try {
+    visionEngine = await createVisionEngine();
+    statusEl.textContent = `Ready (${visionEngine.delegate})`;
+  } catch (err) {
+    statusEl.textContent = "Menu Only";
+    toast(`Vision off: ${err.message}`);
+  }
+})();
