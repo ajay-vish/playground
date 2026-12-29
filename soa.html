@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOVA // RECON HUD MENU</title>
+  <link rel="stylesheet" href="./soa_css.css" />
+</head>
+<body>
+  <div class="stage" id="stage">
+    <video id="webcam" autoplay playsinline muted></video>
+    <canvas id="overlay"></canvas>
+
+    <div class="hud">
+      <div>AGENT <b>SOVA // RECON</b> — <span class="accent" id="status">BOOTING</span></div>
+      <div>FACE LOCK: <b id="face-status">SEARCHING</b> | HAND: <b id="gesture-status">NONE</b></div>
+      <div><b>OPEN PALM</b>: Deploy &nbsp;|&nbsp; <b>POINT (5s)</b>: Lock &nbsp;|&nbsp; <b>FIST</b>: Stow</div>
+    </div>
+
+    <div class="controls-bar">
+      <button class="btn" id="audio-btn" type="button">Audio: Armed</button>
+      <button class="btn" id="crop-btn" type="button">View: Full Face</button>
+      <button class="btn" id="toggle-menu-btn" type="button">Toggle HUD</button>
+    </div>
+
+    <div id="sao-menu">
+      <div class="menu-column" id="main-menu"></div>
+      <div class="menu-column" id="sub-menu"></div>
+      <div id="info-card">
+        <div id="info-tag">Recon Telemetry</div>
+        <div id="info-title">Profile</div>
+        <div id="info-desc">Operator dossier and combat stats.</div>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+    <div id="cursor"></div>
+  </div>
+
+  <script type="module" src="./soa_script.js"></script>
+</body>
+</html>
