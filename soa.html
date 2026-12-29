@@ -3,40 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAO // AR Cardinal Menu</title>
-  <link rel="stylesheet" href="./soa_css.css" />
+  <title>Camera Diagnostic</title>
+  <style>
+    body { background: #111; color: #fff; font-family: system-ui, sans-serif; padding: 16px; }
+    button { padding: 12px 18px; font-size: 16px; background: #f59b23; border: 0; border-radius: 6px; color: #fff; }
+    #log { margin-top: 12px; white-space: pre-wrap; font-size: 13px; color: #bae6fd; }
+    video { width: 100%; max-width: 480px; margin-top: 12px; background: #000; transform: scaleX(-1); }
+  </style>
 </head>
 <body>
-  <div class="stage" id="stage">
-    <video id="webcam" autoplay playsinline muted></video>
-    <canvas id="overlay"></canvas>
+  <button id="btn" type="button">Start Camera Test</button>
+  <div id="log">Waiting for tap...</div>
+  <video id="v" autoplay playsinline muted></video>
 
-    <div class="hud">
-      <div>Session: <b id="session-status">Guest (Logged Out)</b></div>
-      <div>System: <b id="status">Booting</b> &bull; Face: <b id="face-status">Searching</b></div>
-      <div>Gesture: <b id="gesture-status">None</b> &bull; Palm = Open &bull; Point 1s = Lock &bull; Fist = Close</div>
-    </div>
+  <script>
+    const log = (msg) => {
+      document.getElementById("log").textContent += "\n" + msg;
+    };
+    const v = document.getElementById("v");
 
-    <div class="controls-bar">
-      <button class="btn" id="hold-btn" type="button">Hold: 1s</button>
-      <button class="btn" id="audio-btn" type="button">SFX: On</button>
-      <button class="btn" id="crop-btn" type="button">Fit View</button>
-      <button class="btn" id="cam-btn" type="button">Retry Cam</button>
-      <button class="btn" id="toggle-menu-btn" type="button">Menu</button>
-    </div>
+    document.getElementById("btn").addEventListener("click", async () => {
+      log("Secure context: " + window.isSecureContext);
+      log("mediaDevices: " + Boolean(navigator.mediaDevices));
+      log("getUserMedia: " + Boolean(navigator.mediaDevices?.getUserMedia));
 
-    <div id="sao-menu">
-      <div id="menu-columns"></div>
-      <div id="info-card">
-        <div id="info-title">Cardinal System</div>
-        <div id="info-desc">Open your palm to deploy, or point for 1s to lock a tile.</div>
-      </div>
-    </div>
-
-    <div id="toast"></div>
-    <div id="cursor"></div>
-  </div>
-
-  <script type="module" src="./soa_script.js"></script>
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        log("Stream OK! Tracks: " + stream.getVideoTracks().length);
+        v.srcObject = stream;
+        await v.play();
+        log("Video playing: " + v.videoWidth + "x" + v.videoHeight);
+      } catch (e) {
+        log("ERROR -> " + e.name + ": " + e.message);
+      }
+    });
+  </script>
 </body>
 </html>
