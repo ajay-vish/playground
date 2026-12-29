@@ -3,73 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Camera On-Screen Test</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    body { background: #111; color: #fff; padding: 14px; }
-    #screen-log {
-      background: #1e293b;
-      border: 2px solid #f59b23;
-      border-radius: 8px;
-      padding: 12px;
-      font-size: 14px;
-      line-height: 1.5;
-      margin-bottom: 12px;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    button {
-      width: 100%;
-      padding: 14px;
-      font-size: 16px;
-      font-weight: 700;
-      background: #f59b23;
-      color: #fff;
-      border: 0;
-      border-radius: 8px;
-      margin-bottom: 12px;
-    }
-    video {
-      width: 100%;
-      min-height: 260px;
-      background: #000;
-      border: 1px solid #444;
-      border-radius: 8px;
-      transform: scaleX(-1);
-    }
-  </style>
+  <title>SAO // AR Cardinal Menu</title>
+  <link rel="stylesheet" href="./soa_css.css?v=3" />
 </head>
 <body>
-  <div id="screen-log">Page loaded! (v2)</div>
-  <button id="btn" type="button">Tap Here to Open Camera</button>
-  <video id="v" autoplay playsinline muted></video>
+  <div class="stage" id="stage">
+    <video id="webcam" autoplay playsinline webkit-playsinline muted></video>
+    <canvas id="overlay"></canvas>
 
-  <script>
-    const box = document.getElementById("screen-log");
-    const v = document.getElementById("v");
+    <div class="hud">
+      <div>Session: <b id="session-status">Guest (Logged Out)</b></div>
+      <div>System: <b id="status">Booting</b> &bull; Face: <b id="face-status">Searching</b></div>
+      <div>Gesture: <b id="gesture-status">None</b> &bull; Palm = Open &bull; Point 1s = Lock &bull; Fist = Close</div>
+    </div>
 
-    function show(msg) {
-      box.textContent += "\n" + msg;
-    }
+    <div class="controls-bar">
+      <button class="btn" id="hold-btn" type="button">Hold: 1s</button>
+      <button class="btn" id="audio-btn" type="button">SFX: On</button>
+      <button class="btn" id="crop-btn" type="button">Fit View</button>
+      <button class="btn" id="cam-btn" type="button">Retry Cam</button>
+      <button class="btn" id="toggle-menu-btn" type="button">Menu</button>
+    </div>
 
-    window.addEventListener("error", (e) => show("JS ERROR: " + e.message));
-    window.addEventListener("unhandledrejection", (e) => show("PROMISE ERROR: " + (e.reason?.message || e.reason)));
+    <div id="sao-menu">
+      <div id="menu-columns"></div>
+      <div id="info-card">
+        <div id="info-title">Cardinal System</div>
+        <div id="info-desc">Open your palm to deploy, or point for 1s to lock a tile.</div>
+      </div>
+    </div>
 
-    show("HTTPS/Secure: " + window.isSecureContext);
-    show("Camera API: " + Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia));
+    <div id="toast"></div>
+    <div id="cursor"></div>
+  </div>
 
-    document.getElementById("btn").addEventListener("click", async () => {
-      show("Button tapped -> requesting camera...");
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-        show("SUCCESS: Got camera stream!");
-        v.srcObject = stream;
-        await v.play();
-        show("VIDEO PLAYING: " + v.videoWidth + " x " + v.videoHeight);
-      } catch (err) {
-        show("FAILED -> " + err.name + ": " + err.message);
-      }
-    });
-  </script>
+  <script type="module" src="./soa_script.js?v=3"></script>
 </body>
 </html>
