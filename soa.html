@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SOVA // RECON HUD MENU</title>
+  <title>SAO // Cardinal Menu</title>
   <link rel="stylesheet" href="./soa_css.css" />
 </head>
 <body>
@@ -12,24 +12,24 @@
     <canvas id="overlay"></canvas>
 
     <div class="hud">
-      <div>AGENT <b>SOVA // RECON</b> — <span class="accent" id="status">BOOTING</span></div>
-      <div>FACE LOCK: <b id="face-status">SEARCHING</b> | HAND: <b id="gesture-status">NONE</b></div>
-      <div><b>OPEN PALM</b>: Deploy &nbsp;|&nbsp; <b>POINT (5s)</b>: Lock &nbsp;|&nbsp; <b>FIST</b>: Stow</div>
+      <div>System: <b id="status">Booting</b></div>
+      <div>Face: <b id="face-status">Searching</b> &bull; Gesture: <b id="gesture-status">None</b></div>
+      <div>Palm = Open &bull; Point = Select &bull; Fist = Close</div>
     </div>
 
     <div class="controls-bar">
-      <button class="btn" id="audio-btn" type="button">Audio: Armed</button>
-      <button class="btn" id="crop-btn" type="button">View: Full Face</button>
-      <button class="btn" id="toggle-menu-btn" type="button">Toggle HUD</button>
+      <button class="btn" id="hold-btn" type="button">Hold: 1.2s</button>
+      <button class="btn" id="audio-btn" type="button">SFX: On</button>
+      <button class="btn" id="crop-btn" type="button">Fit View</button>
+      <button class="btn" id="toggle-menu-btn" type="button">Menu</button>
     </div>
 
     <div id="sao-menu">
       <div class="menu-column" id="main-menu"></div>
       <div class="menu-column" id="sub-menu"></div>
       <div id="info-card">
-        <div id="info-tag">Recon Telemetry</div>
         <div id="info-title">Profile</div>
-        <div id="info-desc">Operator dossier and combat stats.</div>
+        <div id="info-desc">Your account at a glance.</div>
       </div>
     </div>
 
