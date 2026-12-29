@@ -4,7 +4,9 @@ import {
   FaceLandmarker
 } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/vision_bundle.mjs";
 
-const HOLD_DURATION_MS = 5000;
+const HOLD_PRESETS = [1200, 2000, 5000];
+let holdIndex = 0;
+let holdDurationMs = HOLD_PRESETS[holdIndex];
 
 const SFX = (() => {
   let ctx = null;
@@ -18,7 +20,7 @@ const SFX = (() => {
     if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
   }
 
-  function tone({ freq = 660, endFreq = null, duration = 0.08, type = "triangle", gain = 0.12, delay = 0 }) {
+  function tone({ freq = 700, endFreq = null, duration = 0.08, type = "sine", gain = 0.12, delay = 0 }) {
     if (!enabled) return;
     unlock();
     if (!ctx) return;
@@ -31,7 +33,7 @@ const SFX = (() => {
     if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + duration);
 
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(gain, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(gain, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
 
     osc.connect(g);
@@ -48,25 +50,24 @@ const SFX = (() => {
       return enabled;
     },
     open() {
-      tone({ freq: 420, endFreq: 880, duration: 0.14, type: "sine", gain: 0.14 });
-      tone({ freq: 880, endFreq: 1180, duration: 0.16, type: "triangle", gain: 0.08, delay: 0.08 });
+      tone({ freq: 520, endFreq: 1040, duration: 0.12, type: "sine", gain: 0.13 });
+      tone({ freq: 1040, endFreq: 1320, duration: 0.14, type: "triangle", gain: 0.08, delay: 0.07 });
     },
     close() {
-      tone({ freq: 760, endFreq: 260, duration: 0.18, type: "sine", gain: 0.12 });
+      tone({ freq: 820, endFreq: 300, duration: 0.16, type: "sine", gain: 0.11 });
     },
     hover() {
-      tone({ freq: 980, endFreq: 1120, duration: 0.045, type: "sine", gain: 0.07 });
+      tone({ freq: 1120, endFreq: 1240, duration: 0.04, type: "sine", gain: 0.065 });
     },
     select() {
-      tone({ freq: 640, endFreq: 960, duration: 0.07, type: "triangle", gain: 0.14 });
-      tone({ freq: 960, endFreq: 1440, duration: 0.12, type: "sine", gain: 0.14, delay: 0.055 });
+      tone({ freq: 720, endFreq: 1080, duration: 0.065, type: "triangle", gain: 0.13 });
+      tone({ freq: 1080, endFreq: 1560, duration: 0.11, type: "sine", gain: 0.13, delay: 0.05 });
     },
     back() {
-      tone({ freq: 540, endFreq: 320, duration: 0.11, type: "triangle", gain: 0.11 });
+      tone({ freq: 600, endFreq: 360, duration: 0.1, type: "triangle", gain: 0.1 });
     },
     logout() {
-      tone({ freq: 520, endFreq: 440, duration: 0.12, type: "sawtooth", gain: 0.07 });
-      tone({ freq: 440, endFreq: 190, duration: 0.28, type: "sine", gain: 0.13, delay: 0.11 });
+      tone({ freq: 580, endFreq: 220, duration: 0.25, type: "sine", gain: 0.12 });
     }
   };
 })();
@@ -77,57 +78,57 @@ const MENU_DATA = [
   {
     id: "profile",
     label: "Profile",
-    icon: "◈",
-    desc: "Alexander 'Sova' Novikov • Initiator • Recon Rating 98%.",
+    icon: "👤",
+    desc: "Your account at a glance.",
     subs: [
-      { id: "overview", label: "Overview", icon: "◉", desc: "Rank: Ascendant III • HP 100 • Shield 50" },
-      { id: "stats", label: "Loadout", icon: "🏹", desc: "Recon Bolt • Shock Bolt • Owl Drone • Hunter's Fury" },
-      { id: "achievements", label: "Contracts", icon: "✦", desc: "Tundra Tier 10 Complete • Lineup Mastery" },
-      { id: "back", label: "Back", icon: "↩", desc: "Return to primary HUD.", isBack: true }
+      { id: "overview", label: "Overview", icon: "📋", desc: "Level 42 • HP 100% • Active" },
+      { id: "stats", label: "Stats", icon: "⚔️", desc: "STR 84 • AGI 91 • VIT 76 • DEX 88" },
+      { id: "achievements", label: "Achievements", icon: "🏆", desc: "Floor 1 Cleared • Solo Hunter" },
+      { id: "back", label: "Back", icon: "✕", desc: "Return to main menu.", isBack: true }
     ]
   },
   {
     id: "messages",
-    label: "Comms",
-    icon: "✉",
-    desc: "Squad callouts, ping history, and tactical alerts.",
+    label: "Messages",
+    icon: "💬",
+    desc: "Party chats and friend alerts.",
     subs: [
-      { id: "inbox", label: "Squad Log", icon: "◎", desc: "Dart scanned 2 enemies on A Site." },
-      { id: "party", label: "Voice Link", icon: "🎙", desc: "Team channel connected • Low latency." },
-      { id: "back", label: "Back", icon: "↩", desc: "Return to primary HUD.", isBack: true }
+      { id: "inbox", label: "Inbox", icon: "✉️", desc: "2 unread messages." },
+      { id: "party", label: "Party", icon: "👥", desc: "Raid ready at 20:00." },
+      { id: "back", label: "Back", icon: "✕", desc: "Return to main menu.", isBack: true }
     ]
   },
   {
     id: "map",
-    label: "Recon Map",
-    icon: "⌖",
-    desc: "Lineup anchors, bounce angles, and spike site intel.",
+    label: "Map",
+    icon: "🗺️",
+    desc: "Floor layout and teleport gates.",
     subs: [
-      { id: "lineups", label: "Lineups", icon: "↗", desc: "2-bounce recon angles saved for Site A & B." },
-      { id: "drone", label: "Owl Drone", icon: "🦅", desc: "Ready to deploy • Tag cooldown 0s." },
-      { id: "back", label: "Back", icon: "↩", desc: "Return to primary HUD.", isBack: true }
+      { id: "floor", label: "Current Floor", icon: "📍", desc: "Town of Beginnings" },
+      { id: "teleport", label: "Teleport", icon: "🌀", desc: "Select a plaza gate." },
+      { id: "back", label: "Back", icon: "✕", desc: "Return to main menu.", isBack: true }
     ]
   },
   {
     id: "library",
-    label: "Armory",
-    icon: "❖",
-    desc: "Weapons, credits, and utility charges.",
+    label: "Library",
+    icon: "🎒",
+    desc: "Items, weapons, and skills.",
     subs: [
-      { id: "weapons", label: "Primary", icon: "🔫", desc: "Vandal • Phantom • Marshal" },
-      { id: "credits", label: "Credits", icon: "¤", desc: "4,300 creds available for next round." },
-      { id: "back", label: "Back", icon: "↩", desc: "Return to primary HUD.", isBack: true }
+      { id: "weapons", label: "Weapons", icon: "🗡️", desc: "Elucidator • Dark Repulser" },
+      { id: "potions", label: "Potions", icon: "🧪", desc: "Healing Crystals x5" },
+      { id: "back", label: "Back", icon: "✕", desc: "Return to main menu.", isBack: true }
     ]
   },
   {
     id: "settings",
-    label: "System",
-    icon: "⚙",
-    desc: "Sensitivity, audio cues, camera framing, and exit.",
+    label: "Settings",
+    icon: "⚙️",
+    desc: "Audio, display, and log out.",
     subs: [
-      { id: "audio", label: "Audio", icon: "♪", desc: "Toggle tactical chime & click SFX." },
-      { id: "logout", label: "Log Out", icon: "⏻", desc: "Disconnect from HUD and stow menu.", isLogout: true },
-      { id: "back", label: "Back", icon: "↩", desc: "Return to primary HUD.", isBack: true }
+      { id: "audio", label: "SFX Toggle", icon: "🔊", desc: "Toggle menu sound effects." },
+      { id: "logout", label: "Log Out", icon: "🚪", desc: "Disconnect from the game.", isLogout: true },
+      { id: "back", label: "Back", icon: "✕", desc: "Return to main menu.", isBack: true }
     ]
   }
 ];
@@ -157,6 +158,7 @@ const infoDescEl = document.getElementById("info-desc");
 const cursorEl = document.getElementById("cursor");
 const toastEl = document.getElementById("toast");
 
+const holdBtn = document.getElementById("hold-btn");
 const audioBtn = document.getElementById("audio-btn");
 const cropBtn = document.getElementById("crop-btn");
 const toggleMenuBtn = document.getElementById("toggle-menu-btn");
@@ -170,7 +172,7 @@ function showToast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.add("show");
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2400);
+  showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2200);
 }
 
 function updateInfoCard(title, desc) {
@@ -183,7 +185,7 @@ function openMenu() {
   if (menuOpen) return;
   menuOpen = true;
   menuEl.classList.add("open");
-  statusEl.textContent = "HUD ACTIVE";
+  statusEl.textContent = "Menu Active";
   SFX.open();
 }
 
@@ -196,7 +198,7 @@ function closeMenu(msg, isLogout = false) {
   cursorEl.style.display = "none";
   document.querySelectorAll(".menu-item").forEach(el => el.classList.remove("active", "hovered"));
   hoveredEl = null;
-  statusEl.textContent = "STANDBY";
+  statusEl.textContent = "Ready";
   if (isLogout) SFX.logout();
   else if (wasOpen) SFX.close();
   if (msg) showToast(msg);
@@ -212,12 +214,7 @@ function renderMainMenu() {
     div.dataset.title = item.label;
     div.dataset.desc = item.desc;
     div.innerHTML = `<div class="menu-icon">${item.icon}</div><span>${item.label}</span><div class="progress-bar"></div>`;
-    div.addEventListener("click", () => {
-      SFX.select();
-      document.querySelectorAll("#main-menu .menu-item").forEach(el => el.classList.remove("active"));
-      div.classList.add("active");
-      renderSubMenu(item.id);
-    });
+    div.addEventListener("click", () => executeItem(div));
     mainMenuEl.appendChild(div);
   });
 }
@@ -252,16 +249,16 @@ function executeItem(el) {
     SFX.back();
     subMenuEl.innerHTML = "";
     document.querySelectorAll("#main-menu .menu-item").forEach(n => n.classList.remove("active"));
-    showToast("Returned to Primary HUD");
+    showToast("Back to Main Menu");
   } else if (el.dataset.logout === "true") {
-    closeMenu("Session terminated. Recon HUD stowed.", true);
+    closeMenu("Logged out safely", true);
   } else if (el.dataset.id === "audio") {
     const on = SFX.toggle();
-    audioBtn.textContent = `Audio: ${on ? "Armed" : "Muted"}`;
-    showToast(on ? "Tactical SFX enabled" : "Tactical SFX muted");
+    audioBtn.textContent = `SFX: ${on ? "On" : "Off"}`;
+    showToast(on ? "SFX On" : "SFX Off");
   } else {
     SFX.select();
-    showToast(`Deployed: ${el.dataset.title}`);
+    showToast(`Opened: ${el.dataset.title}`);
   }
 }
 
@@ -283,7 +280,7 @@ function getRenderedVideoRect() {
 function drawHandSkeleton(lm) {
   const w = canvas.width;
   const h = canvas.height;
-  ctx.strokeStyle = "rgba(186, 230, 253, 0.75)";
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
   ctx.lineWidth = 2;
   HAND_CONNECTIONS.forEach(([a, b]) => {
     ctx.beginPath();
@@ -293,8 +290,8 @@ function drawHandSkeleton(lm) {
   });
   lm.forEach((pt, idx) => {
     ctx.beginPath();
-    ctx.arc(pt.x * w, pt.y * h, idx === 8 ? 6.5 : 3.5, 0, Math.PI * 2);
-    ctx.fillStyle = idx === 8 ? "#ff9f1c" : "#38bdf8";
+    ctx.arc(pt.x * w, pt.y * h, idx === 8 ? 6 : 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = idx === 8 ? "#ff9e1b" : "#ffffff";
     ctx.fill();
   });
 }
@@ -348,11 +345,11 @@ function handlePointer(normX, normY) {
 
   if (hoveredEl) {
     const elapsed = performance.now() - hoverStartTime;
-    const pct = Math.min((elapsed / HOLD_DURATION_MS) * 100, 100);
+    const pct = Math.min((elapsed / holdDurationMs) * 100, 100);
     const bar = hoveredEl.querySelector(".progress-bar");
     if (bar) bar.style.width = `${pct}%`;
 
-    if (elapsed >= HOLD_DURATION_MS) {
+    if (elapsed >= holdDurationMs) {
       const target = hoveredEl;
       if (bar) bar.style.width = "0%";
       hoverStartTime = performance.now();
@@ -361,19 +358,26 @@ function handlePointer(normX, normY) {
   }
 }
 
+holdBtn.addEventListener("click", () => {
+  holdIndex = (holdIndex + 1) % HOLD_PRESETS.length;
+  holdDurationMs = HOLD_PRESETS[holdIndex];
+  holdBtn.textContent = `Hold: ${(holdDurationMs / 1000).toFixed(1).replace(".0", "")}s`;
+  SFX.hover();
+});
+
 audioBtn.addEventListener("click", () => {
   const on = SFX.toggle();
-  audioBtn.textContent = `Audio: ${on ? "Armed" : "Muted"}`;
+  audioBtn.textContent = `SFX: ${on ? "On" : "Off"}`;
 });
 
 cropBtn.addEventListener("click", () => {
   const filled = stageEl.classList.toggle("crop-fill");
-  cropBtn.textContent = filled ? "View: Fill Crop" : "View: Full Face";
+  cropBtn.textContent = filled ? "Fill View" : "Fit View";
 });
 
 toggleMenuBtn.addEventListener("click", () => {
   SFX.unlock();
-  if (menuOpen) closeMenu("HUD stowed");
+  if (menuOpen) closeMenu("Menu closed");
   else openMenu();
 });
 
@@ -408,7 +412,7 @@ async function init() {
   video.addEventListener("loadeddata", () => {
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
-    statusEl.textContent = "STANDBY";
+    statusEl.textContent = "Ready";
     loop();
   });
 }
@@ -424,7 +428,7 @@ function loop() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     const hasFace = Boolean(faceRes.faceLandmarks && faceRes.faceLandmarks.length > 0);
-    faceEl.textContent = hasFace ? "LOCKED" : "SEARCHING";
+    faceEl.textContent = hasFace ? "Detected" : "Searching";
 
     if (handRes.landmarks && handRes.landmarks.length > 0) {
       const lm = handRes.landmarks[0];
@@ -435,14 +439,14 @@ function loop() {
       if (gesture === "OPEN_PALM" && hasFace && !menuOpen) {
         openMenu();
       } else if (gesture === "FIST" && menuOpen) {
-        closeMenu("HUD stowed");
+        closeMenu("Menu closed");
       } else if (gesture === "POINT" && menuOpen) {
         handlePointer(lm[8].x, lm[8].y);
       } else {
         cursorEl.style.display = "none";
       }
     } else {
-      gestureEl.textContent = "NONE";
+      gestureEl.textContent = "None";
       cursorEl.style.display = "none";
     }
   }
@@ -450,6 +454,6 @@ function loop() {
 }
 
 init().catch(err => {
-  statusEl.textContent = "ERROR";
+  statusEl.textContent = "Error";
   showToast(err.message);
 });
