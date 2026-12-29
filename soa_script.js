@@ -15,6 +15,8 @@ let frame = 0;
 let hasFace = false;
 let visionEngine = null;
 let lastVideoTime = -1;
+let smoothX = null;
+let smoothY = null;
 
 const stage = document.getElementById("stage");
 const video = document.getElementById("webcam");
@@ -40,6 +42,20 @@ const camBtn = document.getElementById("cam-btn");
 const toggleBtn = document.getElementById("toggle-menu-btn");
 
 window.addEventListener("pointerdown", () => SFX.unlock(), { passive: true });
+
+function syncCanvasSize() {
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
+  if (!vw || !vh) return;
+  if (canvas.width !== vw || canvas.height !== vh) {
+    canvas.width = vw;
+    canvas.height = vh;
+  }
+}
+
+video.addEventListener("loadedmetadata", syncCanvasSize);
+window.addEventListener("resize", syncCanvasSize);
+window.addEventListener("orientationchange", () => setTimeout(syncCanvasSize, 200));
 
 function toast(msg) {
   toastEl.textContent = msg;
@@ -68,6 +84,8 @@ function closeMenu(msg, logout = false) {
   path = [];
   hoveredEl = null;
   lockedKey = "";
+  smoothX = null;
+  smoothY = null;
   menuEl.classList.remove("open");
   columnsEl.innerHTML = "";
   infoCard.classList.remove("visible");
@@ -157,9 +175,10 @@ function activateNode(node, depth, key) {
 }
 
 function videoRect() {
+  syncCanvasSize();
   const sr = stage.getBoundingClientRect();
-  const vw = video.videoWidth || 1280;
-  const vh = video.videoHeight || 720;
+  const vw = video.videoWidth || canvas.width || 640;
+  const vh = video.videoHeight || canvas.height || 480;
   const cover = stage.classList.contains("crop-fill");
   const scale = cover ? Math.max(sr.width / vw, sr.height / vh) : Math.min(sr.width / vw, sr.height / vh);
   const rw = vw * scale;
@@ -169,8 +188,15 @@ function videoRect() {
 
 function handlePointer(nx, ny) {
   const { rx, ry, rw, rh } = videoRect();
-  const x = rx + (1 - nx) * rw;
-  const y = ry + ny * rh;
+  const rawX = rx + (1 - nx) * rw;
+  const rawY = ry + ny * rh;
+
+  smoothX = smoothX === null ? rawX : smoothX + (rawX - smoothX) * 0.35;
+  smoothY = smoothY === null ? rawY : smoothY + (rawY - smoothY) * 0.35;
+
+  const x = smoothX;
+  const y = smoothY;
+
   cursorEl.style.display = "block";
   cursorEl.style.left = `${x}px`;
   cursorEl.style.top = `${y}px`;
@@ -237,6 +263,7 @@ toggleBtn.addEventListener("click", () => {
 function loop() {
   if (visionEngine && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
     lastVideoTime = video.currentTime;
+    syncCanvasSize();
     const now = performance.now();
     frame++;
 
@@ -257,9 +284,15 @@ function loop() {
       if (g === "OPEN_PALM" && !menuOpen) openMenu();
       else if (g === "FIST" && menuOpen) closeMenu("HUD stowed");
       else if (g === "POINT" && menuOpen) handlePointer(lm[8].x, lm[8].y);
-      else cursorEl.style.display = "none";
+      else {
+        smoothX = null;
+        smoothY = null;
+        cursorEl.style.display = "none";
+      }
     } else {
       gestureEl.textContent = "None";
+      smoothX = null;
+      smoothY = null;
       cursorEl.style.display = "none";
     }
   }
